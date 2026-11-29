@@ -1398,8 +1398,10 @@ var Core = (function () {
      Sigilo, seja qual for a IA (P.ia em gas.js): a IA recebe só o valor mínimo, o perfil para presentes e a lista de desejos do amigo — NUNCA nomes, e-mails, fotos,
      nem as alergias/restrições (vai só um aviso genérico). Só quem tirou pede, com a mesma proteção pela senha; nada é guardado. */
   var IA_POR_DIA = 5;
-  function pedidoIA(g, perfil, desejos, outras) {
-    var p = perfil, l = ['Estou participando de um amigo secreto em família, no Natal, no Brasil. Sugira de 6 a 8 ideias de presente para a pessoa que eu tirei.'];
+  function pedidoIA(g, perfil, desejos, outras, paraMim) {
+    var p = perfil, l = [paraMim
+      ? 'Estou participando de um amigo secreto em família, no Natal, no Brasil. A pessoa descrita abaixo sou EU: quero ideias de presente de que eu gostaria, para colocar na minha lista e sugerir a quem me tirou. Sugira de 6 a 8 ideias.'
+      : 'Estou participando de um amigo secreto em família, no Natal, no Brasil. Sugira de 6 a 8 ideias de presente para a pessoa que eu tirei.'];
     var ou = function (v) { return v.length < 2 ? (v[0] || '') : v.slice(0, -1).join(', ') + ' ou ' + v[v.length - 1]; };
     var med = [p.camisa.length ? 'camisa ' + ou(p.camisa) : '', p.calca.length ? 'calça ' + ou(p.calca) : '', p.calcado.length ? 'calçado ' + ou(p.calcado) : '', p.medidas].filter(Boolean).join('; ');
     if (g.valorMinimo) l.push('Valor mínimo combinado: R$ ' + g.valorMinimo + ' (pode passar um pouco, mas não muito).');
@@ -1411,8 +1413,8 @@ var Core = (function () {
     if (p.precisa) l.push('Está precisando de: ' + p.precisa);
     if (p.evitar) l.push('Não gosta ou já tem: ' + p.evitar);
     if (p.restricoes) l.push('A pessoa tem alguma restrição (alergia ou algo que não consome): não sugira comidas, bebidas nem cosméticos.');
-    if (desejos) l.push('O que a pessoa disse que gostaria de ganhar: ' + desejos + ' (comece por estas ideias).');
-    var semInfo = perfilVazio(p) && !desejos;
+    if (desejos) l.push(paraMim ? 'O que já está na minha lista de desejos: ' + desejos + ' (não repita estas; sugira outras que combinem).' : 'O que a pessoa disse que gostaria de ganhar: ' + desejos + ' (comece por estas ideias).');
+    var semInfo = !paraMim && perfilVazio(p) && !desejos;
     if (semInfo) l.push('Não sei nada sobre os gostos da pessoa: sugira presentes que agradam quase todo mundo e, em "perguntas", até 4 perguntas curtas e naturais que eu possa fazer a ela numa conversa anônima, SEM me identificar, para descobrir do que gosta.');
     if (outras && outras.length) l.push('Já recebi estas ideias, não repita: ' + outras.join('; ') + '.');
     l.push('Responda SOMENTE com JSON, sem nenhum texto fora dele, neste formato: {"ideias":[{"titulo":"nome curto do presente","preco":"faixa de preço em reais, ex.: R$ 120 a 200","onde":"onde costuma ser encontrado no Brasil","porque":"uma frase dizendo por que combina"}]' +
@@ -1454,6 +1456,26 @@ var Core = (function () {
       if (!ideias.length) erro('A IA não respondeu direito desta vez. Tente de novo em instantes.');
     } catch (e) { if (P.contar) P.contar(chave, 90000, -1); throw e; }   // pedido que falhou não conta no limite do dia
     return { ideias: ideias, perguntas: lerPerguntas(resp), semPerfil: perfilVazio(perfil), semDesejos: !desejos, restantes: Math.max(0, IA_POR_DIA - usados) };
+  };
+  /* Ideias para a MINHA lista (28/11/2026): a própria pessoa usa a IA com o SEU perfil para presentes e a SUA lista, para escolher
+     o que sugerir a quem a tirou. Não depende do sorteio nem toca nele (não revela nada de quem tirou quem); nem precisa da senha,
+     porque são os dados dela mesma. Mesmo sigilo no pedido (sem nomes, e-mails, fotos nem alergias) e limite próprio de 5 por dia. */
+  api.minhasIdeias = function (a) {
+    var u = sessao(a.token), x = exigirMembro(u, a.grupoId);
+    exigirParticipante(x);
+    if (a.aceito !== true) erro('Para usar as ideias com IA, marque que você leu o aviso.');
+    var perfil = perfilPresente(u), mm = membro(x.g.id, u.email) || {}, desejos = String(mm.desejos || '').substr(0, 800);
+    if (perfilVazio(perfil) && !desejos) erro('Preencha antes o seu perfil para presentes (Perfil → Presentes) ou a sua lista "O que eu gostaria de ganhar": a IA usa o que você contar ali.');
+    if (!P.ia || (P.iaAtiva && !P.iaAtiva())) erro('As ideias com IA ainda não foram ativadas.');
+    var chave = 'iam:' + Cripto.idPush(u.email) + ':' + hoje();
+    var usados = P.contar ? P.contar(chave, 90000) : 1;
+    if (usados > IA_POR_DIA) { if (P.contar) P.contar(chave, 90000, -1); erro('Você já pediu ideias para a sua lista ' + IA_POR_DIA + ' vezes hoje. Amanhã tem mais.'); }
+    var outras = [].concat(a.outras || []).map(function (t) { return String(t).substr(0, 90); }).slice(0, 16), resp = '', ideias = [];
+    try {
+      resp = P.ia(pedidoIA(x.g, perfil, desejos, outras, true)); ideias = lerIdeias(resp);
+      if (!ideias.length) erro('A IA não respondeu direito desta vez. Tente de novo em instantes.');
+    } catch (e) { if (P.contar) P.contar(chave, 90000, -1); throw e; }
+    return { ideias: ideias, restantes: Math.max(0, IA_POR_DIA - usados) };
   };
   api.liberarConversa = function (a) {
     var u = sessao(a.token), x = exigirMembro(u, a.grupoId), c = exigirConversa(u, x.g.id, a.conversaId);
@@ -2525,7 +2547,7 @@ var Core = (function () {
     // campos que começam com "_" são marcas internas do servidor (ex.: _liberado, depois de conferida a senha): nunca valem vindos do aparelho
     if (args && typeof args === 'object') Object.keys(args).forEach(function (k) { if (k.charAt(0) === '_') delete args[k]; });
     try {
-      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente)$/.test(nome);
+      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente|minhasIdeias)$/.test(nome);
       var r = escrita && P.travar ? P.travar(function () { return api[nome](args || {}); }) : api[nome](args || {});
       return { ok: nome === 'fotos' || nome === 'imagem' ? r : trocarFotos(r) };
     } catch (e) {
@@ -3556,10 +3578,11 @@ function abaAmigo(c, fresco){
         '<div id="bil-r" hidden></div></div>';
     }
     if(g.compraAtiva || g.abracoAtivo) h+='<div class="secao" id="compra-box"></div>';
-    h+='<div class="secao"><h2>O que eu gostaria de ganhar</h2><div class="cartao pilha"><label class="campo">Suas sugestões aparecem para todos na lista do grupo e para quem tirou você'+'<textarea class="inp" id="des" maxlength="1500" placeholder="Ex.: livros de receitas, camisa tamanho M, vinho tinto…">'+esc(g.meusDesejos||'')+'</textarea></label><div class="linha-acoes"><button class="btn sec" id="des-ok">Salvar sugestões</button>'+(g.valorMinimo?'<span class="muted" style="font-size:13px">Valor mínimo do grupo: '+esc(moeda(g.valorMinimo))+'</span>':'')+'</div></div></div>';
+    h+='<div class="secao"><h2>O que eu gostaria de ganhar</h2><div class="cartao pilha"><label class="campo">Suas sugestões aparecem para todos na lista do grupo e para quem tirou você'+'<textarea class="inp" id="des" maxlength="1500" placeholder="Ex.: livros de receitas, camisa tamanho M, vinho tinto…">'+esc(g.meusDesejos||'')+'</textarea></label><div class="linha-acoes"><button class="btn sec" id="des-ok">Salvar sugestões</button><button class="btn sec" id="des-ia">💡 Ideias para a minha lista</button>'+(g.valorMinimo?'<span class="muted" style="font-size:13px">Valor mínimo do grupo: '+esc(moeda(g.valorMinimo))+'</span>':'')+'</div></div></div>';
     c.innerHTML=h;
     if($('#compra-box')) carregarCompra($('#compra-box'));
     $('#des-ok').onclick=function(){ var b=this; ocupado(b, function(){ return chamar('salvarDesejos',{grupoId:S.gid, desejos:$('#des').value}).then(function(){ S.g.meusDesejos=$('#des').value; aviso('Sugestões salvas.'); }); }); };
+    $('#des-ia').onclick=function(){ janelaMinhasIdeias(); };
     var v=$('#bil-ver'); if(v) v.onclick=function(){
       if(!a.protegido) return revelarAmigo(a);
       // a janela fica aberta, com "Conferindo…", até o servidor responder; senha errada aparece na própria janela
@@ -4111,7 +4134,7 @@ function abaAjuda(c){
     ['Mensagem anônima', 'Quem recebe vê “Remetente anônimo”. Ninguém descobre quem mandou, nem os administradores.'],
     ['Suas conversas', 'Só você e a outra pessoa. Os administradores não leem.'],
     ['Seu celular', 'Só os administradores.'],
-    ['Ideias de presente com IA', 'A IA recebe só o valor mínimo, o perfil para presentes e a lista de sugestões, sem nomes, e-mails, fotos nem alergias. Esses dados não são usados para treinar a IA.'],
+    ['Ideias de presente com IA', 'A IA recebe só o valor mínimo, o perfil para presentes e a lista de sugestões (do seu amigo, ou os seus em "Ideias para a minha lista"), sem nomes, e-mails, fotos nem alergias. Esses dados não são usados para treinar a IA.'],
     ['A lista de quem tirou quem', 'Abre para todos no dia seguinte à revelação.']
   ];
   h+=secao('aj-quem','👀 Quem vê o quê',
@@ -4127,6 +4150,7 @@ function abaAjuda(c){
         'Antes do sorteio: data, horário, local e valor mínimo do presente.',
         'Depois do sorteio: toque em <b>Toque para ver</b> (confira se ninguém está olhando a tela). O nome some sozinho em 20 segundos.',
         'Escreva em <b>O que eu gostaria de ganhar</b> as suas sugestões: todos veem, inclusive quem tirou você.',
+        'Não sabe o que pedir? Toque em <b>💡 Ideias para a minha lista</b>: a IA sugere presentes com base no <b>seu</b> perfil para presentes, e você põe na lista os que gostar.',
         'Ao ver o amigo, use <b>Ideias de presente com IA</b> para receber sugestões (até 5 pedidos por dia).'
       ])+(g.abracoAtivo? '<div><b>🤗 Abraço Garantido:</b> antes do sorteio, quem quiser pode pagar para escolher <b>quem vai tirar quem</b> entre outras duas pessoas. Ninguém fica sabendo quem pagou nem qual foi o par.'+(g.abracoOptOut?' Para ficar de fora, use Perfil → Privacidade.':'')+'</div>' : '')+
         (g.compraAtiva? '<div><b>Compra de escolha:</b> antes do sorteio, quem quiser pode pagar para escolher quem vai tirar. As vagas são limitadas e ninguém vê quem cada um escolheu.'+(g.compraOptOut?' Para não ser escolhido(a), use Perfil → Privacidade.':'')+'</div>' : '')+
@@ -4299,7 +4323,8 @@ function secaoPerfilPresente(p){
     '<div class="rotulo-p">5. Melhor evitar</div><div class="cartao pilha"><label class="campo">Não gosto / já tenho'+txt('pp-evitar','evitar',300,'Ex.: perfume, canecas',true)+'</label>'+
       '<label class="campo">Alergias e restrições'+txt('pp-restricoes','restricoes',200,'Ex.: não bebo álcool; alergia a amendoim')+'</label></div>'+
     '<div class="faixa-ia">🤖 <b>Ideias com IA:</b> o que você escrever aqui (e na sua lista "O que eu gostaria de ganhar") pode ser enviado, <b>sem o seu nome</b>, à IA <b>Claude, da Anthropic</b>, para sugerir presentes a quem tirou você. <b>Seus dados NÃO são usados para treinar nem melhorar a IA.</b> <b>Alergias e restrições não vão</b> para a IA. Não escreva nada que não queira compartilhar.</div>'+
-    '<button class="btn">Salvar meu perfil para presentes</button></form></div>';
+    '<button class="btn">Salvar meu perfil para presentes</button></form>'+
+    (S.gid? '<div class="cartao pilha" style="margin-top:12px;gap:8px"><b>💡 Não sabe o que pedir?</b><div class="muted" style="font-size:13.5px">A IA sugere presentes com base no <b>seu</b> perfil. Você escolhe os que gostar e eles vão para a sua lista "O que eu gostaria de ganhar", que quem tirou você vê.</div><button class="btn sec" id="pp-ia" type="button">Ver ideias para mim</button></div>' : '')+'</div>';
 }
 function lerPerfilPresente(){
   var marc=function(n){ return $$('input[name="'+n+'"]:checked').map(function(i){ return i.value; }); };
@@ -4353,6 +4378,49 @@ function janelaIdeiasIA(a){
             ((x.preco||x.onde)? '<div class="ideia-p">'+esc([x.preco,x.onde].filter(Boolean).join(' · '))+'</div>' : '')+(x.porque? '<div class="muted" style="font-size:13px">'+esc(x.porque)+'</div>' : '')+'</div>'; }).join('')+'</div>'+
             ((r.perguntas||[]).length? '<div class="cartao pilha" id="ia-perguntas" style="gap:6px;margin-top:6px;padding:12px"><b>💬 Perguntas para fazer sem se identificar</b><div class="muted" style="font-size:12.5px">Mande pela conversa "Meu amigo secreto" — lá você aparece como anônimo.</div>'+
               '<ul style="margin:0;padding-left:18px;font-size:13.5px">'+r.perguntas.map(function(q){ return '<li>'+esc(q)+'</li>'; }).join('')+'</ul></div>' : '');
+          rest.textContent= r.restantes? 'Você ainda pode pedir '+r.restantes+(r.restantes===1?' vez':' vezes')+' hoje.' : 'Acabaram os pedidos de hoje. Amanhã tem mais.';
+          return r;
+        }, function(e){ lista.innerHTML='<div class="faixa erro">'+esc(e.message||e)+'</div>'; return null; });
+      }).then(function(r){ if(!r) return; ger.textContent='Gerar outras ideias'; if(!r.restantes) ger.disabled=true; });
+    };
+  });
+}
+/* Ideias para a MINHA lista (28/11/2026): a pessoa pede à IA ideias com o SEU perfil para presentes e a SUA lista, e põe as que
+   gostar em "O que eu gostaria de ganhar" (que quem a tirou vê). Não envolve o sorteio. Mesmo aviso e mesmo "Entendi" das ideias do amigo. */
+function adicionarDesejo(linha){
+  var atual=String((S.g&&S.g.meusDesejos)||'').replace(/\s+$/,''), nova=(atual? atual+'\n' : '')+linha;
+  if(nova.length>1500) return Promise.reject(new Error('Sua lista já está cheia (até 1.500 letras). Apague algo antes.'));
+  return chamar('salvarDesejos',{grupoId:S.gid, desejos:nova}).then(function(){ S.g.meusDesejos=nova; var d=$('#des'); if(d) d.value=nova; });
+}
+function janelaMinhasIdeias(){
+  var aceito=lsGet('flecha-ia-aceite2')==='1', vistas=[];
+  modal('<h2>💡 Ideias para a minha lista</h2>'+
+    '<div class="muted" style="font-size:13.5px">A IA sugere presentes com base no <b>seu</b> perfil para presentes e na <b>sua</b> lista. Toque em <b>Pôr na minha lista</b> nos que você gostar: eles aparecem para quem tirou você.</div>'+
+    '<div class="faixa-ia" id="mi-aviso">🤖 <b>Sobre estas ideias</b><br>São geradas pela IA <b>Claude, da Anthropic</b> (o app paga pelo uso). Vão só o valor mínimo, o <b>seu</b> perfil para presentes e a <b>sua</b> lista "O que eu gostaria de ganhar" — <b>nunca nomes, e-mails, fotos nem alergias</b>. <b>Esses dados NÃO são usados para treinar nem melhorar a IA.</b> A IA pode errar: confira preços e lojas.'+
+    '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="mi-ok"'+(aceito?' checked':'')+' style="width:18px;height:18px"> Entendi</label></div>'+
+    (!temPerfilPresente(S.eu&&S.eu.perfilPresente)? '<div class="faixa info" id="mi-semperfil"><div>Você ainda <b>não preencheu o perfil para presentes</b>. Quanto mais contar sobre você, melhores as ideias. <button class="link" id="mi-perfil" type="button">Preencher agora</button></div></div>' : '')+
+    '<div id="mi-lista"></div>'+
+    '<button class="btn" id="mi-gerar"'+(aceito?'':' disabled')+'>Gerar ideias</button>'+
+    '<div class="muted" style="font-size:12.5px;text-align:center" id="mi-rest"></div>'+
+    '<button class="link" data-fechar style="font-size:13px">Fechar</button>', function(m, fechar){
+    var ok=$('#mi-ok',m), ger=$('#mi-gerar',m), lista=$('#mi-lista',m), rest=$('#mi-rest',m), ideias=[];
+    ok.onchange=function(){ ger.disabled=!ok.checked; lsSet('flecha-ia-aceite2', ok.checked?'1':null); };
+    if($('#mi-perfil',m)) $('#mi-perfil',m).onclick=function(){ fechar(); irPara('perfil:presentes'); };
+    lista.onclick=function(ev){
+      var b=ev.target.closest && ev.target.closest('[data-por]'); if(!b || b.disabled) return;
+      var x=ideias[+b.getAttribute('data-por')]; if(!x) return;
+      ocupado(b, function(){ return adicionarDesejo(x.titulo+(x.preco? ' ('+x.preco+')' : '')).then(function(){ return true; }); }).then(function(feito){
+        if(!feito) return; b.textContent='✓ Na sua lista'; b.disabled=true; aviso('Colocado na sua lista "O que eu gostaria de ganhar".'); });
+    };
+    ger.onclick=function(){
+      if(!ok.checked) return;
+      lista.innerHTML='<div class="muted" style="text-align:center;padding:10px">Pensando em ideias… isso pode levar alguns segundos.</div>';
+      ocupado(ger, function(){
+        return chamar('minhasIdeias',{grupoId:S.gid, aceito:true, outras:vistas}).then(function(r){
+          ideias=r.ideias; r.ideias.forEach(function(x){ vistas.push(x.titulo); });
+          lista.innerHTML='<div class="ideias">'+r.ideias.map(function(x,i){ return '<div class="ideia"><div class="ideia-t"><span class="num">'+(i+1)+'</span>'+esc(x.titulo)+'</div>'+
+            ((x.preco||x.onde)? '<div class="ideia-p">'+esc([x.preco,x.onde].filter(Boolean).join(' · '))+'</div>' : '')+(x.porque? '<div class="muted" style="font-size:13px">'+esc(x.porque)+'</div>' : '')+
+            '<button class="btn sec peq" type="button" data-por="'+i+'" style="margin:6px 0 0 30px">+ Pôr na minha lista</button></div>'; }).join('')+'</div>';
           rest.textContent= r.restantes? 'Você ainda pode pedir '+r.restantes+(r.restantes===1?' vez':' vezes')+' hoje.' : 'Acabaram os pedidos de hoje. Amanhã tem mais.';
           return r;
         }, function(e){ lista.innerHTML='<div class="faixa erro">'+esc(e.message||e)+'</div>'; return null; });
@@ -4437,6 +4505,7 @@ function telaPerfil(c){
   // o resumo do grupo (fechado) mostra o que foi marcado
   if(pr) pr.addEventListener('change', function(ev){ var g=ev.target.closest && ev.target.closest('.grupo-p'); if(!g) return;
     $('.sel-p', g).textContent=$$('input:checked', g).map(function(i){ return i.value; }).join(', '); });
+  if($('#pp-ia')) $('#pp-ia').onclick=function(){ janelaMinhasIdeias(); };
   if(pr) pr.onsubmit=function(ev){ ev.preventDefault();
     var d=lerPerfilPresente();
     $$('.grupo-p', pr).forEach(function(g){ g.open=false; });
@@ -4877,7 +4946,7 @@ function desenharCentral(c, pg){
 var NOMES_CHAMADA={_abrir:'Abrir o app (página)', eu:'Entrar / atualizar dados', grupo:'Dados do grupo', meuAmigo:'Meu amigo', revelarAmigo:'Ver o amigo (com senha)',
   conversas:'Lista de conversas', mensagens:'Abrir conversa', enviarMensagem:'Enviar mensagem', editarMensagem:'Editar mensagem', apagarMensagem:'Apagar mensagem',
   liberarConversa:'Liberar conversa (senha)', mural:'Mural', publicarMural:'Publicar no mural', apagarMural:'Apagar do mural', fotos:'Fotos (miniaturas)', imagem:'Foto grande',
-  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', salvarPerfilPresente:'Salvar perfil para presentes', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
+  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', minhasIdeias:'Ideias para a minha lista (IA)', salvarPerfilPresente:'Salvar perfil para presentes', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
 function nomeChamada(n){ return NOMES_CHAMADA[n] || n; }
 function seg(ms){ return ms==null? '—' : ms<1000? ms+' ms' : (ms/1000).toFixed(1).replace('.',',')+' s'; }
 function desenharDesempenho(box, zerar){
