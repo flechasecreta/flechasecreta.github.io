@@ -98,7 +98,7 @@
     if (S.area === 'admin') { $('escopo').textContent = Servidor.admin() ? 'Área restrita · conectado' : 'Área restrita'; return; }
     if (!D) return;
     const g = S.f.grupo === 'Todos' ? 'todos os grupos' : S.f.grupo;
-    $('escopo').textContent = S.area === 'fluxo' ? `Ano ${S.fx.ano || ''} · ${S.f.grupo === 'Todos' ? 'CBIC Institucional' : S.f.grupo} ▾` : `${periodoTxt()} · ${g} ▾`;
+    $('escopo').textContent = S.area === 'fluxo' ? `Ano ${S.fx.ano || ''} · ${g} ▾` : `${periodoTxt()} · ${g} ▾`;
     const n = ['cc', 'conta', 'dep', 'rconta'].filter((k) => S.f[k]).length + (S.f.grupo !== 'Todos' ? 1 : 0);
     $('f-cnt').hidden = !n; $('f-cnt').textContent = n;
   }
@@ -162,9 +162,9 @@
     const base = D.pagamentos.filter((r) => grupoOk(r.g, S.f.grupo));
     const conjunto = {
       cc: [...new Set([...base, ...D.receitas.filter((r) => grupoOk(r.g, S.f.grupo))].map((r) => r.c))].sort((a, b) => ccNome(a).localeCompare(ccNome(b), 'pt')),
-      conta: [...new Set(base.map((r) => r.p))].sort(),
+      conta: [...new Set(base.filter((r) => !CC.ehAmortizacao(r)).map((r) => r.p))].sort(),
       dep: DEPS.filter((d) => base.some((r) => r.dg === d)),
-      rconta: [...new Set(D.receitas.filter((r) => grupoOk(r.g, S.f.grupo)).map((r) => r.p))].sort(),
+      rconta: [...new Set(D.receitas.filter((r) => !CC.ehCaptacao(r) && grupoOk(r.g, S.f.grupo)).map((r) => r.p))].sort(),
     };
     const rot = { cc: ccNome, conta: (c) => c, dep: (d) => d, rconta: (c) => c };
     // caixas de marcar: todos marcados de início; desmarque o que não quer ver (mesma regra do painel oficial)
@@ -204,9 +204,12 @@
 
   // ---------- recortes ----------
   const noPeriodo = (r) => r.m >= S.f.de && r.m <= S.f.ate;
-  const pagBase = (semDep) => D.pagamentos.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && F.casa(S.f.conta, r.p) && (semDep || F.casa(S.f.dep, r.dg)));
-  const recBase = (semConta) => D.receitas.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && (semConta || F.casa(S.f.rconta, r.p)));  // Conta de receita vale só para Receitas
+  const CC = window.cbicConceito;  // conceito de receita e despesa (empréstimos e amortizações = operações de crédito)
+  const pagBase = (semDep) => D.pagamentos.filter((r) => !CC.ehAmortizacao(r) && grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && F.casa(S.f.conta, r.p) && (semDep || F.casa(S.f.dep, r.dg)));
+  const recBase = (semConta) => D.receitas.filter((r) => !CC.ehCaptacao(r) && grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && (semConta || F.casa(S.f.rconta, r.p)));  // Conta de receita vale só para Receitas
   const mesesSel = () => MESES_DADOS.filter((m) => m >= S.f.de && m <= S.f.ate);
+  const credPer = () => ({ capt: d3.sum(D.receitas.filter((r) => CC.ehCaptacao(r) && noPeriodo(r) && grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c)), (r) => r.v),
+    amort: d3.sum(D.pagamentos.filter((r) => CC.ehAmortizacao(r) && noPeriodo(r) && grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c)), (r) => r.v) });
 
   // ---------- componentes ----------
   function kpi(k, v, s, cls, vcls) { const d = el('div', 'kpi' + (cls ? ' ' + cls : '')); d.append(el('div', 'k', k), el('div', 'v' + (vcls ? ' ' + vcls : ''), v), el('div', 's', s || '')); return d; }
@@ -354,8 +357,10 @@
     const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${String(i + 1).padStart(2, '0')}`);
     if (!S.fx.corte || !S.fx.corte.startsWith(ano)) S.fx.corte = ano < anoAtual ? `${ano}-12` : `${ano}-${String(hoje.getMonth()).padStart(2, '0')}`;
     const corte = S.fx.corte; const isReal = (m) => m <= corte;
-    const grp = S.f.grupo === 'Todos' ? 'CBIC Institucional' : S.f.grupo;
-    const temPlano = plan && plan.ano === ano && grp === 'CBIC Institucional';
+    // o planejado e o saldo inicial existem só para o CBIC Institucional inteiro
+    const grp = S.f.grupo;
+    const soInst = grp === 'CBIC Institucional' && !S.f.cc;
+    const temPlano = !!(plan && plan.ano === ano && soInst);
     const noAno = (r) => r.m.startsWith(ano) && grupoOk(r.g, grp) && F.casa(S.f.cc, r.c);
     const agg = (rows, fn) => { const mp = new Map(); rows.forEach((r) => { const g = fn(r); if (!mp.has(g)) mp.set(g, new Map()); mp.get(g).set(r.m, (mp.get(g).get(r.m) || 0) + r.v); }); return mp; };
     const R = agg(D.receitas.filter(noAno), REC_FLUXO), Dp = agg(D.pagamentos.filter(noAno), (r) => r.k || 'Ajustar');
@@ -366,31 +371,40 @@
       [...mapa.keys()].filter((k) => !vistos.has(k)).sort().forEach((k) => out.push({ label: k, classe: k, plan: null }));
       return out.map((l) => ({ ...l, vals: mesesAno.map((m, i) => (isReal(m) ? (mapa.get(l.classe)?.get(m) || 0) : (l.plan ? l.plan[i] : 0))) }));
     };
-    const LR = linhas('R', R), LD = linhas('D', Dp);
+    const todasR = linhas('R', R), todasD = linhas('D', Dp);
+    const LR = todasR.filter((l) => !CC.linhaCaptacao(l.classe)), LD = todasD.filter((l) => !CC.linhaAmortizacao(l.classe));
     const soma = (L) => mesesAno.map((_, i) => d3.sum(L, (l) => l.vals[i]));
     const rec = soma(LR), desp = soma(LD), res = rec.map((v, i) => v - desp[i]);
+    const capt = soma(todasR.filter((l) => CC.linhaCaptacao(l.classe))), amort = soma(todasD.filter((l) => CC.linhaAmortizacao(l.classe)));
+    const cred = capt.map((v, i) => v - amort[i]), caixa = res.map((v, i) => v + cred[i]);
     const saldoIni = temPlano ? plan.saldo : 0;
-    const fim = []; let s = saldoIni; res.forEach((v) => { s += v; fim.push(s); });
+    const fim = []; let s = saldoIni; caixa.forEach((v) => { s += v; fim.push(s); });
     const ini = mesesAno.map((_, i) => (i === 0 ? saldoIni : fim[i - 1]));
     if (!S.fx.mes || !S.fx.mes.startsWith(ano)) S.fx.mes = ano === anoAtual ? `${ano}-${String(hoje.getMonth() + 1).padStart(2, '0')}` : `${ano}-12`;
-    return { ano, anos, mesesAno, corte, isReal, grp, temPlano, plan, LR, LD, rec, desp, res, fim, ini, saldoIni, nReal: mesesAno.filter(isReal).length };
+    const isPlan = (m) => !isReal(m) && temPlano;
+    return { ano, anos, mesesAno, corte, isReal, isPlan, grp, soInst, temPlano, plan, LR, LD, rec, desp, res, capt, amort, cred, caixa, fim, ini, saldoIni, nReal: mesesAno.filter(isReal).length };
   }
   function seletoresFluxo(F) {
     const w = el('div', 'linha-sel');
     const la = el('label', null, 'Ano'); const sa = el('select'); F.anos.forEach((a) => sa.append(new Option(a, a))); sa.value = F.ano; sa.addEventListener('change', () => { S.fx.ano = sa.value; S.fx.corte = null; S.fx.mes = null; escopo(); render(false); }); la.append(sa);
-    const lc = el('label', null, 'Realizado até'); const sc = el('select'); sc.append(new Option('Nenhum (só planejado)', `${F.ano}-00`)); F.mesesAno.forEach((m) => sc.append(new Option(mesLongo(m), m))); sc.value = F.corte; sc.addEventListener('change', () => { S.fx.corte = sc.value; render(false); }); lc.append(sc);
+    const lc = el('label', null, 'Realizado até'); const sc = el('select'); sc.append(new Option(F.temPlano ? 'Nenhum (só planejado)' : 'Nenhum', `${F.ano}-00`)); F.mesesAno.forEach((m) => sc.append(new Option(mesLongo(m), m))); sc.value = F.corte; sc.addEventListener('change', () => { S.fx.corte = sc.value; render(false); }); lc.append(sc);
     w.append(la, lc); return w;
   }
   const telas = {};
   telas.fluxo = {
     resumo() {
-      const F = calcFluxo(); const sf = F.fim[11], tr = d3.sum(F.rec), td = d3.sum(F.desp), r = tr - td; const ate = F.nReal ? MESES[F.nReal - 1] : '—';
-      return [seletoresFluxo(F), grade(
-        kpi('Saldo final previsto em dezembro', compact(sf), F.temPlano ? `Começou o ano com ${compact(F.saldoIni)}` : 'Sem saldo inicial informado', 'hero', sf >= 0 ? 'pos' : 'neg'),
-        kpi('Receitas no ano', compact(tr), `${compact(d3.sum(F.rec.slice(0, F.nReal)))} realizado até ${ate} · ${compact(d3.sum(F.rec.slice(F.nReal)))} planejado`),
-        kpi('Despesas no ano', compact(td), `${compact(d3.sum(F.desp.slice(0, F.nReal)))} realizado até ${ate} · ${compact(d3.sum(F.desp.slice(F.nReal)))} planejado`),
-        kpi('Resultado do ano', compact(r), 'Receitas − despesas', 'wide', r >= 0 ? 'pos' : 'neg')),
-      el('p', 'nota', `Realizado do Sienge até o mês de corte; depois, o planejado. Grupo ${F.grp}, sem Conta Capital, transferências e aplicações.${F.temPlano ? '' : ' Sem planejado para este ano/grupo.'}`)];
+      const F = calcFluxo(); const sf = F.fim[11], tr = d3.sum(F.rec), td = d3.sum(F.desp), r = tr - td, tc = d3.sum(F.cred); const ate = F.nReal ? MESES[F.nReal - 1] : '—';
+      const partes = (c) => F.temPlano ? `${compact(d3.sum(c.slice(0, F.nReal)))} realizado até ${ate} · ${compact(d3.sum(c.slice(F.nReal)))} planejado` : `realizado até ${ate}`;
+      const aviso = el('p', 'nota');
+      if (!F.soInst) { aviso.append(`Com ${F.grp === 'Todos' ? 'todos os grupos' : 'o grupo ' + F.grp}${S.f.cc ? ' e filtro de centro de custo' : ''}, o fluxo mostra só o realizado, sem planejado e sem saldo: o planejamento é feito só para o CBIC Institucional. `);
+        const b = el('button', 'link-adm', 'Ver o CBIC Institucional com o planejado'); b.type = 'button'; b.addEventListener('click', () => { S.f.grupo = 'CBIC Institucional'; S.f.cc = null; mudou(); }); aviso.append(b); }
+      else aviso.append(`Realizado do Sienge até o mês de corte; depois, o planejado. Empréstimos e amortizações ficam em Operações de crédito; juros e IOF são despesa.${F.temPlano ? '' : ' Sem planejado para este ano.'}`);
+      return [seletoresFluxo(F), ...(F.soInst ? [] : [aviso]), grade(
+        F.temPlano ? kpi('Saldo final previsto em dezembro', compact(sf), `Começou o ano com ${compact(F.saldoIni)}`, 'hero', sf >= 0 ? 'pos' : 'neg') : kpi('Resultado de caixa no ano', compact(r + tc), 'Saldo só para o CBIC Institucional', 'hero', r + tc >= 0 ? 'pos' : 'neg'),
+        kpi('Receitas no ano (operacionais)', compact(tr), partes(F.rec)),
+        kpi('Despesas no ano (operacionais)', compact(td), partes(F.desp)),
+        kpi('Resultado operacional do ano', compact(r), `Operações de crédito: captação ${compact(d3.sum(F.capt))} − amortização ${compact(d3.sum(F.amort))} = ${compact(tc)} · resultado de caixa ${compact(r + tc)}`, 'wide', r >= 0 ? 'pos' : 'neg')),
+      ...(F.soInst ? [aviso] : [])];
     },
     saldo() {
       const F = calcFluxo();
@@ -399,7 +413,8 @@
         const W = box.clientWidth; if (!W) return;
         const H = Math.max(220, Math.min(main.clientHeight - 150, 440));
         const mg = { t: 14, r: 8, b: 24, l: 50 };
-        const lo = Math.min(0, d3.min(F.res), d3.min(F.fim)), hi = Math.max(0, d3.max(F.res), d3.max(F.fim));
+        let ac = 0; const linhaV = F.temPlano ? F.fim : F.caixa.map((v) => (ac += v));
+        const lo = Math.min(0, d3.min(F.caixa), d3.min(linhaV)), hi = Math.max(0, d3.max(F.caixa), d3.max(linhaV));
         const y = d3.scaleLinear([lo, hi], [H - mg.b, mg.t]).nice(4);
         const x = d3.scaleBand(F.mesesAno, [mg.l, W - mg.r]).paddingInner(0.3);
         const fy = (v) => { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e6 ? (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil'); };
@@ -408,9 +423,9 @@
         svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', mg.l - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--mut)').attr('stroke', 'none').text((t) => (t ? fy(t) : '0'));
         svg.append('g').selectAll('text').data(F.mesesAno).join('text').attr('x', (m) => x(m) + x.bandwidth() / 2).attr('y', H - 7).attr('text-anchor', 'middle').attr('font-size', 11).attr('stroke', 'none')
           .attr('fill', (m) => (m === S.fx.mes ? 'var(--fg)' : 'var(--mut)')).attr('font-weight', (m) => (m === S.fx.mes ? 700 : 400)).text((m) => MESES[+m.slice(5, 7) - 1]);
-        F.res.forEach((v, i) => { const m = F.mesesAno[i]; svg.append('rect').attr('x', x(m)).attr('width', x.bandwidth()).attr('y', y(Math.max(0, v))).attr('height', Math.max(1, Math.abs(y(v) - y(0)))).attr('rx', 2).attr('stroke', 'none')
-          .attr('fill', v >= 0 ? 'var(--ok)' : 'var(--bad)').attr('fill-opacity', F.isReal(m) ? 0.85 : 0.35); });
-        const pts = F.fim.map((v, i) => [x(F.mesesAno[i]) + x.bandwidth() / 2, y(v)]);
+        F.caixa.forEach((v, i) => { const m = F.mesesAno[i]; svg.append('rect').attr('x', x(m)).attr('width', x.bandwidth()).attr('y', y(Math.max(0, v))).attr('height', Math.max(1, Math.abs(y(v) - y(0)))).attr('rx', 2).attr('stroke', 'none')
+          .attr('fill', v >= 0 ? 'var(--ok)' : 'var(--bad)').attr('fill-opacity', F.isPlan(m) ? 0.35 : 0.85); });
+        const pts = linhaV.map((v, i) => [x(F.mesesAno[i]) + x.bandwidth() / 2, y(v)]);
         const ln = d3.line();
         if (F.nReal) svg.append('path').attr('d', ln(pts.slice(0, F.nReal))).attr('stroke', 'var(--g1)').attr('stroke-width', 2.5);
         if (F.nReal < 12) svg.append('path').attr('d', ln(pts.slice(Math.max(0, F.nReal - 1)))).attr('stroke', 'var(--g1)').attr('stroke-width', 2.5).attr('stroke-dasharray', '5 4');
@@ -420,37 +435,44 @@
         box.replaceChildren(svg.node());
       };
       requestAnimationFrame(desenha); box._redesenha = desenha;
-      const leg = el('div', 'legenda'); leg.innerHTML = '<span><i style="background:var(--ok)"></i>Resultado positivo</span><span><i style="background:var(--bad)"></i>Negativo</span><span><i style="background:var(--g1)"></i>Saldo no fim do mês</span><span>Tons claros e tracejado = planejado</span>';
-      return [card(`Saldo mês a mês · ${F.ano}`, 'Toque num mês para ver o detalhe.', box, leg)];
+      const leg = el('div', 'legenda'); leg.innerHTML = '<span><i style="background:var(--ok)"></i>Resultado de caixa positivo</span><span><i style="background:var(--bad)"></i>Negativo</span><span><i style="background:var(--g1)"></i>' + (F.temPlano ? 'Saldo no fim do mês' : 'Resultado de caixa acumulado') + '</span>' + (F.temPlano ? '<span>Tons claros e tracejado = planejado</span>' : '');
+      return [card(`${F.temPlano ? 'Saldo' : 'Resultado de caixa'} mês a mês · ${F.ano}`, 'Barras: resultado de caixa do mês (operacional + operações de crédito). Toque num mês para ver o detalhe.', box, leg)];
     },
     mes() {
       const F = calcFluxo(); const i = F.mesesAno.indexOf(S.fx.mes);
       const ch = el('div', 'mchips hs');
-      F.mesesAno.forEach((m, k) => { const b = el('button', 'mchip' + (F.isReal(m) ? '' : ' plan')); b.type = 'button'; b.setAttribute('aria-pressed', String(m === S.fx.mes)); b.append(MESES[k], el('small', null, F.isReal(m) ? 'real' : 'plan')); b.addEventListener('click', () => { S.fx.mes = m; render(false); }); ch.append(b); });
+      F.mesesAno.forEach((m, k) => { const b = el('button', 'mchip' + (F.isPlan(m) ? ' plan' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(m === S.fx.mes)); b.append(MESES[k], el('small', null, F.isReal(m) ? 'real' : (F.temPlano ? 'plan' : '—'))); b.addEventListener('click', () => { S.fx.mes = m; render(false); }); ch.append(b); });
       requestAnimationFrame(() => { const on = ch.querySelector('[aria-pressed="true"]'); if (on) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.offsetWidth / 2; });
       const linha = (t, v, cls) => { const d = el('div', 'mline' + (cls ? ' ' + cls : '')); d.append(el('span', null, t), el('span', v < -0.005 ? 'neg' : '', brl2.format(v))); return d; };
       const grupo = (t, L, tot) => { const det = el('details', 'mgrp'); const s = el('summary'); s.append(el('span', null, t), el('span', null, brl2.format(tot))); det.append(s);
         const sub = el('div', 'msub'); L.map((l) => ({ l, v: l.vals[i] })).filter((x) => Math.abs(x.v) >= 0.005).sort((a, b) => b.v - a.v).forEach(({ l, v }) => { const r = el('div'); r.append(el('span', null, ROTULO(l.label)), el('span', null, brl2.format(v))); sub.append(r); });
         if (!sub.children.length) sub.append(el('div', null, 'Nenhum valor neste mês.')); det.append(sub); return det; };
-      const res = linha('Resultado do mês', F.res[i], 'big'); res.lastChild.className = F.res[i] >= 0 ? 'pos' : 'neg';
-      const c = card(null, null, el('span', 'tag' + (F.isReal(S.fx.mes) ? '' : ' plan'), `${mesLongo(S.fx.mes)} · ${F.isReal(S.fx.mes) ? 'realizado' : 'planejado'}`),
-        linha('Saldo inicial', F.ini[i]), grupo('Receitas', F.LR, F.rec[i]), grupo('Despesas', F.LD, F.desp[i]), res, linha('Saldo final', F.fim[i], 'saldo'));
+      const res = linha('Resultado operacional', F.res[i], 'big'); res.lastChild.className = F.res[i] >= 0 ? 'pos' : 'neg';
+      const cr = el('details', 'mgrp'); { const s = el('summary'); s.append(el('span', null, 'Operações de crédito'), el('span', null, brl2.format(F.cred[i]))); const sub = el('div', 'msub');
+        [['Captação de empréstimos', F.capt[i]], ['(−) Amortização de empréstimos', -F.amort[i]]].forEach(([a, v]) => { const r = el('div'); r.append(el('span', null, a), el('span', null, brl2.format(v))); sub.append(r); }); cr.append(s, sub); }
+      const cx = linha('Resultado de caixa', F.caixa[i], 'big'); cx.lastChild.className = F.caixa[i] >= 0 ? 'pos' : 'neg';
+      let ac = 0; const acum = F.caixa.map((v) => (ac += v));
+      const c = card(null, null, el('span', 'tag' + (F.isPlan(S.fx.mes) ? ' plan' : ''), `${mesLongo(S.fx.mes)} · ${F.isReal(S.fx.mes) ? 'realizado' : (F.temPlano ? 'planejado' : 'sem dados')}`),
+        ...(F.temPlano ? [linha('Saldo inicial', F.ini[i])] : []), grupo('Receitas', F.LR, F.rec[i]), grupo('Despesas', F.LD, F.desp[i]), res, cr, cx,
+        F.temPlano ? linha('Saldo final', F.fim[i], 'saldo') : linha('Resultado de caixa acumulado no ano', acum[i], 'saldo'));
       return [ch, c];
     },
     tabela() {
       const F = calcFluxo(); const t = el('table');
       const f = (v) => (Math.abs(v) >= 0.005 ? (v < 0 ? '(' + num2.format(-v) + ')' : num2.format(v)) : '');
-      const cel = (v, m, cls) => el('td', [m && !F.isReal(m) ? 'plan' : '', cls || '', v < -0.005 ? 'neg' : ''].join(' ').trim() || null, f(v));
-      const th = el('thead'); const hr = el('tr'); hr.append(el('th', null, `Fluxo ${F.ano}`));
-      F.mesesAno.forEach((m) => { const h = el('th', F.isReal(m) ? null : 'plan', mesCurto(m)); h.append(el('small', null, F.isReal(m) ? 'realizado' : 'planejado')); hr.append(h); }); hr.append(el('th', 'tot', 'Total')); th.append(hr);
+      const cel = (v, m, cls) => el('td', [m && F.isPlan(m) ? 'plan' : '', cls || '', v < -0.005 ? 'neg' : ''].join(' ').trim() || null, f(v));
+      const th = el('thead'); const hr = el('tr'); hr.append(el('th', null, `Fluxo ${F.ano}${F.soInst ? '' : ' (só realizado)'}`));
+      F.mesesAno.forEach((m) => { const h = el('th', F.isPlan(m) ? 'plan' : null, mesCurto(m)); h.append(el('small', null, F.isReal(m) ? 'realizado' : (F.temPlano ? 'planejado' : '—'))); hr.append(h); }); hr.append(el('th', 'tot', 'Total')); th.append(hr);
       const tb = el('tbody');
       const row = (lab, vals, cls, sub) => { const tr = el('tr', cls || null); tr.append(el('td', sub ? 'sub' : null, lab)); vals.forEach((v, i) => tr.append(cel(v, F.mesesAno[i]))); tr.append(cel(d3.sum(vals), null, 'tot')); tb.append(tr); };
       const sec = (lab) => { const tr = el('tr', 'sec'); const td2 = el('td'); td2.colSpan = 13; tr.append(el('td', null, lab), td2); tb.append(tr); };
-      { const tr = el('tr', 'saldo'); tr.append(el('td', null, 'Saldo inicial')); F.ini.forEach((v, i) => tr.append(cel(v, F.mesesAno[i]))); tr.append(el('td')); tb.append(tr); }
+      if (F.temPlano) { const tr = el('tr', 'saldo'); tr.append(el('td', null, 'Saldo inicial')); F.ini.forEach((v, i) => tr.append(cel(v, F.mesesAno[i]))); tr.append(el('td')); tb.append(tr); }
       sec('RECEITAS'); F.LR.forEach((l) => { if (d3.sum(l.vals.map(Math.abs)) || l.plan) row(ROTULO(l.label), l.vals, '', true); }); row('Total das receitas', F.rec, 'tot');
       sec('DESPESAS'); F.LD.forEach((l) => { if (d3.sum(l.vals.map(Math.abs)) || l.plan) row(ROTULO(l.label), l.vals, '', true); }); row('Total das despesas', F.desp, 'tot');
-      row('Resultado do mês', F.res, 'res');
-      { const tr = el('tr', 'saldo'); tr.append(el('td', null, 'Saldo final')); F.fim.forEach((v, i) => tr.append(cel(v, F.mesesAno[i]))); tr.append(cel(F.fim[11], null, 'tot')); tb.append(tr); }
+      row('Resultado operacional', F.res, 'res');
+      sec('OPERAÇÕES DE CRÉDITO'); row('Captação de empréstimos', F.capt, '', true); row('(−) Amortização de empréstimos', F.amort.map((v) => -v), '', true); row('Saldo das operações de crédito', F.cred, 'tot');
+      row('Resultado de caixa', F.caixa, 'res');
+      { let ac = 0; const fimV = F.temPlano ? F.fim : F.caixa.map((v) => (ac += v)); const tr = el('tr', 'saldo'); tr.append(el('td', null, F.temPlano ? 'Saldo final' : 'Resultado de caixa acumulado')); fimV.forEach((v, i) => tr.append(cel(v, F.mesesAno[i]))); tr.append(cel(fimV[11], null, 'tot')); tb.append(tr); }
       t.append(th, tb);
       return telaTabela(null, t);
     },
@@ -469,6 +491,7 @@
       kpi('Média mensal', compact(tot / n), `${n} ${n === 1 ? 'mês' : 'meses'}`),
       kpi('Mesmo período do ano anterior', ant ? compact(ant) : '—', dv === null ? 'Sem dados' : `${dv >= 0 ? '+' : ''}${pct.format(dv)} agora`, null, null),
       kpi('Institucional × Convênios', tot ? `${pct.format(inst / tot)} · ${pct.format(1 - inst / tot)}` : '—', `${compact(inst)} · ${compact(tot - inst)}`, 'wide')),
+    ...(credPer().amort >= 1 ? [el('p', 'nota', `Não inclui ${brl.format(credPer().amort)} de amortização de empréstimos, que é operação de crédito (ver Fluxo).`)] : []),
     card('Maiores departamentos', 'Toque para ver todos.', ...lista(top, tot, { onClick: () => irSub('dep') }))];
   }
   function credorDetalhe(cred) {
@@ -525,13 +548,14 @@
     resumo() {
       const base = recBase(); const rows = base.filter(noPeriodo); const tot = d3.sum(rows, (r) => r.v); const n = mesesSel().length || 1;
       const de0 = addM(S.f.de, -12), ate0 = addM(S.f.ate, -12); const ant = d3.sum(base.filter((r) => r.m >= de0 && r.m <= ate0), (r) => r.v);
-      const pag = d3.sum(D.pagamentos.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && noPeriodo(r)), (r) => r.v);
+      const pag = d3.sum(D.pagamentos.filter((r) => !CC.ehAmortizacao(r) && grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && noPeriodo(r)), (r) => r.v);
       const saldo = tot - pag; const dv = ant ? tot / ant - 1 : null;
       return [grade(
         kpi('Total recebido', compact(tot), `${periodoTxt()} · ${int.format(d3.sum(rows, (r) => r.n))} lançamentos`, 'hero'),
         kpi('Média mensal', compact(tot / n), `${n} ${n === 1 ? 'mês' : 'meses'}`),
         kpi('Mesmo período do ano anterior', ant ? compact(ant) : '—', dv === null ? 'Sem dados' : `${dv >= 0 ? '+' : ''}${pct.format(dv)} agora`),
-        kpi('Recebido − pago', compact(saldo), `Pagamentos ${compact(pag)} no período`, 'wide', saldo >= 0 ? 'pos' : 'neg'))];
+        kpi('Resultado operacional', compact(saldo), `Receitas ${compact(tot)} − despesas ${compact(pag)}, sem empréstimos e amortizações`, 'wide', saldo >= 0 ? 'pos' : 'neg')),
+        ...(credPer().capt >= 1 ? [el('p', 'nota', `Não inclui ${brl.format(credPer().capt)} de empréstimos recebidos, que são operação de crédito (ver Fluxo).`)] : [])];
     },
     mensal() {
       const rows = recBase().filter(noPeriodo); const ms = mesesSel();
@@ -556,32 +580,20 @@
   };
 
   // ================= ORÇADO × REALIZADO =================
-  const REC_G = ['Receita social (contribuições associativas)', 'Protocolo de intenção (Convênio CNI)', 'Convênios SESI / SENAI', 'Convênio ENBPar', 'Receita patrimonial (aplicações)', 'Patrocínios', 'Outras receitas', 'Inscrições', 'Vícios Construtivos', 'Reforma Tributária', 'Reembolsos e devoluções', 'Empréstimos bancários (entrada)'];
-  const DESP_G = ['Despesas com pessoal', 'Serviços de terceiros e assessorias', 'Meios de comunicação', 'Transporte urbano', 'Material de consumo', 'Manutenção e software', 'Despesas gerais', 'Despesas especiais', 'Despesas com viagens', 'Contribuições associativas', 'Despesas com eventos', 'Despesas e tributos financeiros', 'Empréstimos (amortização e juros)', 'Investimentos patrimoniais', 'Convênios SESI / SENAI', 'Convênio ENBPar', 'Vícios Construtivos', 'Reforma Tributária', 'Adiantamentos e reembolsos'];
-  const gRec = (r) => { const c = codigo(r.p);
-    if (c.startsWith('1.01.01')) return REC_G[0]; if (c === '1.01.02.01') return REC_G[1]; if (c === '1.01.02.02' || c === '1.01.02.03') return REC_G[2]; if (c === '1.01.02.04') return REC_G[3];
-    if (c.startsWith('1.01.03')) return REC_G[4]; if (c.startsWith('1.01.04')) return REC_G[5]; if (c.startsWith('1.01.06')) return REC_G[7]; if (c.startsWith('1.01.07')) return REC_G[8];
-    if (c.startsWith('1.01.08')) return REC_G[11]; if (c.startsWith('1.01.10')) return REC_G[9]; if (c.startsWith('1.01')) return REC_G[6]; return REC_G[10]; };
-  const gDesp = (r) => { const cc = String(r.c), c = codigo(r.p);
-    if (r.g === 'Convênio SESI' || r.g === 'Convênio SENAI') return 'Convênios SESI / SENAI'; if (r.g === 'Convênio ENBPar') return 'Convênio ENBPar';
-    if (cc.startsWith('904 ')) return 'Vícios Construtivos'; if (cc.startsWith('910 ')) return 'Reforma Tributária';
-    const pref = [['2.01.01', 0], ['2.01.02', 1], ['2.01.03', 1], ['2.01.04', 2], ['2.01.05', 3], ['2.01.06', 4], ['2.01.07', 5], ['2.01.13', 5], ['2.01.08', 6], ['2.01.09', 7], ['2.01.10', 8], ['2.01.11', 9], ['2.01.12', 10]];
-    for (const [p, i] of pref) if (c.startsWith(p)) return DESP_G[i];
-    if (c === '2.02.01.06' || c === '2.02.01.07') return DESP_G[12]; if (c.startsWith('2.02')) return DESP_G[11]; if (c.startsWith('2.03')) return DESP_G[13];
-    if (c.startsWith('2.04') || c.startsWith('2.05')) return 'Convênios SESI / SENAI'; return DESP_G[18]; };
+  const REC_G = CC.GRUPOS_REC, DESP_G = CC.GRUPOS_DESP, gRec = CC.grupoReceita, gDesp = CC.grupoDespesa;
   function calcOrc() {
-    const ms = mesesSel(); const rr = recBase(true).filter(noPeriodo), pr = D.pagamentos.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && noPeriodo(r));
+    const ms = mesesSel();
+    const rAll = D.receitas.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && noPeriodo(r)), pAll = D.pagamentos.filter((r) => grupoOk(r.g, S.f.grupo) && F.casa(S.f.cc, r.c) && noPeriodo(r));
+    const rr = rAll.filter((r) => !CC.ehCaptacao(r)), pr = pAll.filter((r) => !CC.ehAmortizacao(r));
+    const porMes = (rows) => ms.map((m) => d3.sum(rows.filter((r) => r.m === m), (r) => r.v));
+    const capt = porMes(rAll.filter(CC.ehCaptacao)), amort = porMes(pAll.filter(CC.ehAmortizacao));
     const R = d3.rollup(rr, (v) => d3.sum(v, (r) => r.v), gRec), Dd = d3.rollup(pr, (v) => d3.sum(v, (r) => r.v), gDesp);
     const Rm = d3.rollup(rr, (v) => d3.sum(v, (r) => r.v), gRec, (r) => r.m), Dm = d3.rollup(pr, (v) => d3.sum(v, (r) => r.v), gDesp, (r) => r.m);
-    const ano = S.f.de.slice(0, 4); const ok = (D.orcamento || []).length && !S.f.cc && S.f.ate.slice(0, 4) === ano && ano === '2026';
-    const om = new Map((D.orcamento || []).map((o) => [o.tipo + '|' + o.grupo, Number(o.anual)]));
-    const g = S.f.grupo;
-    const orc = (tipo, gr) => { if (!ok) return 0; const conv = gr.startsWith('Convênio');
-      if (g === 'CBIC Institucional' && conv) return 0; if (g === 'Convênios' && !conv) return 0;
-      if (g === 'Convênio SESI' || g === 'Convênio SENAI') return gr === 'Convênios SESI / SENAI' ? (om.get(tipo + '|' + gr) || 0) * (g === 'Convênio SESI' ? 0.6875 : 0.3125) : 0;
-      if (g === 'Convênio ENBPar') return gr === 'Convênio ENBPar' ? (om.get(tipo + '|' + gr) || 0) : 0;
-      return om.get(tipo + '|' + gr) || 0; };
-    return { ms, R, Dd, Rm, Dm, ok, orc, frac: ms.length / 12, totR: d3.sum(rr, (r) => r.v), totD: d3.sum(pr, (r) => r.v), oR: d3.sum(REC_G, (x) => orc('Receita', x)), oD: d3.sum(DESP_G, (x) => orc('Despesa', x)) };
+    const ano = S.f.de.slice(0, 4); const Ob = CC.orcamento(D.orcamento || [], ano, S.f.grupo);
+    const ok = Ob.tem && !S.f.cc && S.f.ate.slice(0, 4) === ano;
+    const orc = (tipo, gr) => (ok ? Ob.de(tipo, gr) : 0);
+    return { ms, ano, R, Dd, Rm, Dm, ok, orc, capt, amort, frac: ms.length / 12, totR: d3.sum(rr, (r) => r.v), totD: d3.sum(pr, (r) => r.v), oR: d3.sum(REC_G, (x) => orc('Receita', x)), oD: d3.sum(DESP_G, (x) => orc('Despesa', x)),
+      oCapt: orc('Captação', 'Captação de empréstimos'), oAmort: orc('Amortização', 'Amortização de empréstimos') };
   }
   function listaOrc(O, tipo) {
     const G = tipo === 'Receita' ? REC_G : DESP_G, M = tipo === 'Receita' ? O.R : O.Dd;
@@ -595,20 +607,21 @@
   }
   telas.orc = {
     resumo() {
-      const O = calcOrc(); const res = O.totR - O.totD;
-      const s = O.ok ? null : 'O orçamento aprovado é de 2026: escolha um período dentro de 2026, sem filtro de centro de custo.';
+      const O = calcOrc(); const res = O.totR - O.totD, cred = d3.sum(O.capt) - d3.sum(O.amort);
+      const s = O.ok ? null : 'Comparação com o orçamento para um período dentro de um mesmo ano com orçamento, sem filtro de centro de custo.';
       return [grade(
         kpi('Receitas realizadas', compact(O.totR), O.ok ? `${pct.format(O.totR / O.oR)} de ${compact(O.oR)} orçados` : periodoTxt(), 'hero'),
         kpi('Despesas realizadas', compact(O.totD), O.ok ? `${pct.format(O.totD / O.oD)} de ${compact(O.oD)}` : periodoTxt()),
         kpi('Proporcional do período', O.ok ? pct.format(O.frac) : '—', O.ok ? `${O.ms.length} de 12 meses` : ''),
-        kpi('Resultado', compact(res), 'Receitas − despesas', 'wide', res >= 0 ? 'pos' : 'neg')), ...(s ? [el('p', 'nota', s)] : [])];
+        kpi('Resultado operacional', compact(res), `Operações de crédito ${compact(cred)} · resultado de caixa ${compact(res + cred)}`, 'wide', res >= 0 ? 'pos' : 'neg')),
+        el('p', 'nota', 'Grupos do Orçamento 2027. Empréstimos recebidos e amortizações não são receita nem despesa: ficam em Operações de crédito (Tabela).'), ...(s ? [el('p', 'nota', s)] : [])];
     },
     rec() { const O = calcOrc(); return [el('p', 'nota', 'Barra escura: realizado. Barra clara: orçado no ano.'), listaOrc(O, 'Receita')]; },
     desp() { const O = calcOrc(); return [el('p', 'nota', 'Barra escura: realizado. Barra clara: orçado no ano.'), listaOrc(O, 'Despesa')]; },
     tabela() {
       const O = calcOrc(); const t = el('table'); const f = (v) => (v ? (v < 0 ? '(' + num2.format(-v) + ')' : num2.format(v)) : '');
       const th = el('thead'); const hr = el('tr'); hr.append(el('th', null, 'Realizado')); O.ms.forEach((m) => hr.append(el('th', null, mesCurto(m)))); hr.append(el('th', 'tot', 'Total'));
-      if (O.ok) ['Orçado 2026', '% do ano'].forEach((x) => hr.append(el('th', null, x))); th.append(hr);
+      if (O.ok) [`Orçado ${O.ano}`, '% do ano'].forEach((x) => hr.append(el('th', null, x))); th.append(hr);
       const tb = el('tbody');
       const bloco = (rot, G, M, tipo) => {
         const s = el('tr', 'sec'); const td2 = el('td'); td2.colSpan = O.ms.length + 3; s.append(el('td', null, rot), td2); tb.append(s);
@@ -620,7 +633,12 @@
         if (O.ok) { tr.append(el('td', null, f(oT))); tr.append(el('td', null, oT ? pct.format(d3.sum(col) / oT) : '')); } tb.append(tr); return col;
       };
       const cr = bloco('Receitas', REC_G, O.Rm, 'Receita'), cd = bloco('Despesas', DESP_G, O.Dm, 'Despesa');
-      const tr = el('tr', 'res'); tr.append(el('td', null, 'Resultado')); cr.forEach((v, i) => { const x = v - cd[i]; tr.append(el('td', x < 0 ? 'neg' : null, f(x))); }); tr.append(el('td', 'tot', f(d3.sum(cr) - d3.sum(cd)))); tb.append(tr);
+      const linhaT = (rot, vals, cls, o) => { const tr = el('tr', cls || null); tr.append(el('td', cls ? null : 'sub', rot)); vals.forEach((x) => tr.append(el('td', x < 0 ? 'neg' : null, f(x)))); const t2 = d3.sum(vals); tr.append(el('td', 'tot', f(t2))); if (O.ok) { tr.append(el('td', null, f(o))); tr.append(el('td', null, o ? pct.format(t2 / o) : '')); } tb.append(tr); };
+      const resC = cr.map((v, i) => v - cd[i]); linhaT('Resultado operacional', resC, 'res', O.oR - O.oD);
+      { const s = el('tr', 'sec'); const td2 = el('td'); td2.colSpan = O.ms.length + 3; s.append(el('td', null, 'Operações de crédito'), td2); tb.append(s); }
+      linhaT('Captação de empréstimos', O.capt, null, O.oCapt); linhaT('(−) Amortização de empréstimos', O.amort.map((v) => -v), null, -O.oAmort);
+      const credC = O.capt.map((v, i) => v - O.amort[i]); linhaT('Saldo das operações de crédito', credC, 'tot', O.oCapt - O.oAmort);
+      linhaT('Resultado de caixa', resC.map((v, i) => v + credC[i]), 'res', O.oR - O.oD + O.oCapt - O.oAmort);
       t.append(th, tb); return telaTabela(null, t);
     },
   };
@@ -648,22 +666,22 @@
     },
     abas() {
       return [
-        secaoAba('var(--flx)', 'Fluxo de caixa', '<p>O ano inteiro: realizado do Sienge até o mês de corte e, depois, o planejado da planilha de fluxo. Grupo CBIC Institucional.</p>',
+        secaoAba('var(--flx)', 'Fluxo de caixa', '<p>O ano inteiro: realizado do Sienge até o mês de corte e, depois, o planejado da planilha de fluxo. O planejado e o saldo existem só para o <b>CBIC Institucional</b>: com outro grupo, com todos ou com filtro de centro de custo, aparece só o realizado. Os empréstimos recebidos e as amortizações ficam no bloco <b>Operações de crédito</b>, fora das receitas e despesas; juros e IOF são despesa.</p>',
           [['Resumo', 'saldo previsto para dezembro, receitas, despesas e resultado do ano; escolha o ano e até que mês vale o realizado'], ['Saldo mês a mês', 'gráfico com o resultado de cada mês (barras) e o saldo no fim do mês (linha); tons claros = planejado'], ['Mês', 'saldo inicial, receitas e despesas abertas por linha, resultado e saldo final do mês escolhido'], ['Tabela', 'todas as linhas do fluxo, mês a mês']]),
         secaoAba('var(--cbic)', 'Despesas', '<p>Tudo o que foi pago no período e nos filtros escolhidos.</p>',
           [['Resumo', 'total, média por mês, comparação com o mesmo período do ano anterior e os maiores departamentos'], ['Mês a mês', 'pagamentos por mês e por grupo; toque num mês para ver por departamento'], ['Departamentos', 'os 7 departamentos gerenciais (mais o Transitório); toque para filtrar'], ['Centros', 'centros de custo com busca; toque para filtrar'], ['Contas', 'contas do plano financeiro com busca; toque para filtrar'], ['Credores', 'a quem foi pago; toque para ver por mês e por conta'], ['Tabela', 'valores mês a mês por departamento, centro, conta ou classificação']]),
         secaoAba('var(--rec)', 'Receitas', '<p>Tudo o que foi recebido no período e nos filtros escolhidos.</p>',
           [['Resumo', 'total, média, comparação com o ano anterior e recebido menos pago'], ['Mês a mês', 'recebimentos por mês e por grupo; toque num mês para ver por conta'], ['Contas', 'contas de receita com busca'], ['Clientes', 'de quem foi recebido'], ['Tabela', 'contas de receita mês a mês']]),
-        secaoAba('var(--orc)', 'Orçamento (orçado × realizado)', '<p>Compara o realizado com o orçamento aprovado de 2026 (escolha um período dentro de 2026, sem filtro de centro de custo).</p>',
-          [['Resumo', 'quanto das receitas e despesas orçadas já foi realizado e o proporcional do período'], ['Receitas / Despesas', 'cada grupo do orçamento: barra escura = realizado, barra clara = orçado no ano'], ['Tabela', 'realizado mês a mês, orçamento e % do ano']]),
+        secaoAba('var(--orc)', 'Orçamento (orçado × realizado)', '<p>Compara o realizado com o orçamento do ano, nos grupos do Orçamento 2027 (escolha um período dentro de um mesmo ano, sem filtro de centro de custo). Empréstimos recebidos e amortizações aparecem à parte, em Operações de crédito.</p>',
+          [['Resumo', 'quanto das receitas e despesas orçadas já foi realizado e o proporcional do período'], ['Receitas / Despesas', 'cada grupo do orçamento: barra escura = realizado, barra clara = orçado no ano'], ['Tabela', 'realizado mês a mês, orçamento e % do ano, em três blocos: resultado operacional, operações de crédito e resultado de caixa']]),
       ];
     },
     faq() {
       const P = [
         ['De onde vêm os números?', 'Dos lançamentos do Sienge (baixas de contas a pagar e a receber), atualizados de hora em hora. O planejado vem da planilha de fluxo do Superintendente e o orçamento é o aprovado para 2026.'],
         ['O que é o departamento gerencial?', 'A classificação aprovada em 12/11/2026 em 7 departamentos (Diretoria, Administrativo / Financeiro, Projetos Convênios, Projetos CBIC, Relações Institucionais, Parcerias / Eventos e Comunicação), mais o Transitório. Vem do centro de custo e, nos centros 3, 6 e dos convênios, também do credor.'],
-        ['Por que o total das Despesas é diferente do Fluxo?', 'O Fluxo mostra só o grupo CBIC Institucional e tira transferências e aplicações; Despesas mostra todos os grupos escolhidos no filtro.'],
-        ['Como vejo as receitas sem os empréstimos?', 'Na área Receitas, abra Filtros e, em “Conta de receita”, toque em Empréstimos para desmarcar (ou busque “emprést” e toque em “Desmarcar os …”). A etiqueta mostra “Conta: todos menos Empréstimos…”. Esse filtro vale só para Receitas.'],
+        ['Por que o total das Despesas é diferente do Fluxo?', 'O Fluxo respeita o filtro de grupo, mas o planejado e o saldo só existem para o CBIC Institucional; ele tira transferências e aplicações e separa as operações de crédito. Despesas mostra todos os grupos escolhidos no filtro.'],
+        ['Onde estão os empréstimos e as amortizações?', 'Desde 01/12/2026, empréstimo recebido não é receita e amortização não é despesa: os dois ficam no bloco Operações de crédito do Fluxo e do Orçado × realizado. Juros, IOF e tarifas continuam sendo despesa. As telas de Receitas e Despesas avisam quanto ficou de fora no período.'],
         ['Como tiro só alguns centros de custo (ou contas)?', 'Abra Filtros: a lista vem com todos marcados. Toque nos que quer tirar, ou busque parte do nome (ex.: ENIC) e toque em “Desmarcar os …”. A etiqueta mostra, por exemplo, “Centro: todos menos 3”.'],
         ['Como volto a ver tudo, sem filtros?', 'Abra Filtros e toque em Limpar, ou toque no × de cada etiqueta abaixo do título.'],
         ['A tabela está cortada. Como vejo os outros meses?', 'Deslize a tabela para o lado, gire o celular ou toque nela para abrir em tela cheia.'],
