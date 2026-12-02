@@ -68,7 +68,7 @@ a{color:var(--brasa)}
 /* celular deitado: cabeçalho e abas mais baixos para sobrar espaço */
 @media (max-height:480px) and (orientation:landscape){ .topo .wrap{padding-block:4px} .topo .logo{width:36px;height:36px} .abas button{padding:3px 2px;grid-auto-flow:column;gap:6px;align-items:center} main{padding-bottom:calc(56px + var(--sab))} }
 /* celulares bem estreitos */
-@media (max-width:360px){ .btn{padding:10px 14px} .faixa-info .val{font-size:17px} .topo .tit h1{font-size:17px} .abas.muitas button{font-size:9.5px;letter-spacing:-.02em} .abas.muitas .wrap{padding-left:2px;padding-right:2px} }
+@media (max-width:360px){ .btn{padding:10px 14px} .faixa-info .val{font-size:17px} .topo .tit h1{font-size:17px} .topo .wrap .marca-ca svg{width:30px} .topo .wrap .marca-ca{padding:3px 4px} .abas.muitas button{font-size:9.5px;letter-spacing:-.02em} .abas.muitas .wrap{padding-left:2px;padding-right:2px} }
 .abas button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- botões e campos ---------- */
@@ -115,6 +115,8 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .icobtn svg{width:22px;height:22px;display:block}
 .topo .sair-topo{display:grid;justify-items:center;gap:1px;flex:none;padding:6px 6px 4px}
 .topo .sair-topo span{font-size:10.5px;font-weight:600;opacity:.85;line-height:1}
+.topo .marca-ca{flex:none;display:block;background:#fff;border-radius:7px;padding:4px 5px;line-height:0;margin-right:-4px}
+.topo .marca-ca svg{display:block;width:38px;height:auto}
 
 .faixa-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;margin-top:16px}
 .faixa-info>div{background:var(--cartao);padding:12px 14px;min-width:0}
@@ -3482,7 +3484,7 @@ function textoPendencias(pd){
 function telaGrupos(){
   pararAtualizacao();
   var eu=S.eu, meus=eu.grupos.filter(function(g){ return g.membro; });
-  app.innerHTML='<header class="topo"><div class="wrap"><div class="logo">'+marca('#f3ead2')+'</div><div class="tit"><h1>Flecha Secreta</h1><div class="linha2">Olá, '+esc(eu.nome)+(eu.superadmin?' · administrador geral':'')+'</div></div><button class="icobtn" id="g-perfil" aria-label="Meu perfil">'+I.eu+'</button><button class="icobtn sair-topo" id="g-sair" aria-label="Sair da conta">'+I.sair+'<span>Sair</span></button></div></header>'+
+  app.innerHTML='<header class="topo"><div class="wrap"><div class="logo">'+marca('#f3ead2')+'</div><div class="tit"><h1>Flecha Secreta</h1><div class="linha2">Olá, '+esc(eu.nome)+(eu.superadmin?' · administrador geral':'')+'</div></div>'+simboloCA()+'<button class="icobtn" id="g-perfil" aria-label="Meu perfil">'+I.eu+'</button><button class="icobtn sair-topo" id="g-sair" aria-label="Sair da conta">'+I.sair+'<span>Sair</span></button></div></header>'+
   '<main class="wrap">'+(eu.pendencias && eu.pendencias.total? '<div class="faixa aviso-f" style="margin-top:16px"><div><b>Aguardando você:</b> '+esc(textoPendencias(eu.pendencias))+'. Veja abaixo ou, dentro de um grupo, na aba <b>Central</b>.</div></div>':'')+'<div class="secao"><h2>Meus grupos</h2><div class="lista">'+
     (meus.length? meus.map(function(g){ return '<button class="item" data-g="'+esc(g.id)+'">'+(g.logo?'<img class="av" '+imgAttrs(g.logo)+' alt="">':'<span class="av anon">'+marca('#f3ead2',false)+'</span>')+'<div class="txt"><div class="t1">'+esc(g.nome)+(g.admin?' <span class="chip ouro">admin</span>':'')+'</div><div class="t2">'+g.participantes+' participantes · revelação '+dataBR(g.dataRevelacao)+'</div></div></button>'; }).join('') : '<div class="item">Você ainda não participa de nenhum grupo.</div>')+
   '</div></div>'+(eu.superadmin? '<div id="painel-geral">'+carregando()+'</div>' : '')+'</main>';
@@ -3593,7 +3595,7 @@ function desenharCabecalho(){
     '<div class="tit"><h1>'+esc(g.nome)+'</h1><div class="linha2">'+
       (g.auditor? '<span class="auditor-tag">'+avatar(g.auditor.foto,g.auditor.nome)+'Auditor: '+esc(g.auditor.nome)+'</span>' : '<span>Auditor a definir</span>')+
       '<span>'+g.participantes.length+' participantes</span>'+(g.suporte?'<span class="auditor-tag" style="padding:1px 9px">modo suporte</span>':'')+'</div></div>'+
-    '<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
+    simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
   var b=$('#t-grupos'); if(b) b.onclick=function(){ S.gid=null; lsSet('flecha-grupo',null); telaGrupos(); };
   $('#t-sair').onclick=pedirSaida;
 }
@@ -4492,12 +4494,17 @@ function janelaMinhasIdeias(){
   });
 }
 /* Rodapé "Desenvolvido por" com a logo da CA Arquitetura e Engenharia (vetor redesenhado da logo original; 01/12/2026) */
+var CA_SIMBOLO='<path fill="#0000f0" d="M172 18A144 144 0 0 0 172 306Z"/>'+
+  '<path fill="#000" d="M198 18H314V132Z M198 306L314 190V306Z M358 306L432 190L503 306Z"/>'+
+  '<path fill="#0000f0" d="M450 160L540 18L720 306H540Z"/>';
+/* Só o símbolo gráfico da CA (sem o nome), numa placa clara na faixa verde do cabeçalho (02/12/2026) */
+function simboloCA(){
+  return '<span class="marca-ca" role="img" aria-label="Desenvolvido por CA Arquitetura e Engenharia" title="Desenvolvido por CA Arquitetura e Engenharia">'+
+    '<svg viewBox="18 8 712 308" aria-hidden="true">'+CA_SIMBOLO+'</svg></span>';
+}
 function rodapeAutor(){
   return '<div class="autoria" id="autoria"><div class="autoria-r">Desenvolvido por</div>'+
-    '<svg viewBox="0 0 2690 332" role="img" aria-label="CA Arquitetura e Engenharia"><title>CA Arquitetura e Engenharia</title>'+
-      '<path fill="#0000f0" d="M172 18A144 144 0 0 0 172 306Z"/>'+
-      '<path fill="#000" d="M198 18H314V132Z M198 306L314 190V306Z M358 306L432 190L503 306Z"/>'+
-      '<path fill="#0000f0" d="M450 160L540 18L720 306H540Z"/>'+
+    '<svg viewBox="0 0 2690 332" role="img" aria-label="CA Arquitetura e Engenharia"><title>CA Arquitetura e Engenharia</title>'+CA_SIMBOLO+
       '<text x="800" y="220" textLength="1870" lengthAdjust="spacingAndGlyphs" font-family="Helvetica Neue,Arial,Helvetica,sans-serif" font-weight="800" font-size="150" fill="#000">Arquitetura e Engenharia</text>'+
     '</svg></div>';
 }
