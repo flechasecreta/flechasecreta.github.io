@@ -2,7 +2,7 @@
 // Empréstimo recebido NÃO é receita e amortização NÃO é despesa: são operações de crédito.
 // Juros, IOF, tarifas e TAC continuam sendo despesa. O resultado aparece em três blocos:
 // resultado operacional (receitas − despesas), operações de crédito (captação − amortização) e resultado de caixa.
-// Os grupos do Orçado × realizado seguem a estrutura do Orçamento 2027.
+// Os grupos do Orçado × realizado seguem a estrutura do Orçamento 2027 (planilha v14, conferida em 01/12/2026).
 window.cbicConceito = (() => {
   const codeOf = (conta) => (String(conta || '').match(/^[\d.]+/) || [''])[0];
   // lançamentos do Sienge
@@ -33,15 +33,16 @@ window.cbicConceito = (() => {
     if (CONVENIO(r.g)) return 'Convênios';
     if (cc.startsWith('904 ')) return 'Vícios Construtivos';
     if (cc.startsWith('910 ')) return 'Reforma Tributária';
+    if (/ENIC/i.test(cc) && c !== '2.02.01.07') return 'Eventos';                         // o ENIC fica todo em Eventos (como na v14)
+    if (c === '2.01.01.08' || c === '2.01.08.01' || c.startsWith('2.06')) return 'Adiantamentos';
     if (c.startsWith('2.01.01')) return 'Pessoal';
     if (c.startsWith('2.01.02') || c.startsWith('2.01.03')) return 'Serviços de Terceiros e Assessorias';
     if (c.startsWith('2.01.04')) return 'Comunicação';
     if (c.startsWith('2.01.05')) return 'Transporte';
     if (c.startsWith('2.01.06')) return 'Material';
-    if (c === '2.01.07.03' || c === '2.01.07.04') return 'Manutenção';
+    if (c === '2.01.07.03' || c === '2.01.07.04' || c === '2.01.13.04') return 'Manutenção';   // inclui periféricos de hardware
     if (c.startsWith('2.01.07') || c.startsWith('2.01.13')) return 'Software';
-    if (c === '2.01.09.04') return 'Contribuições';
-    if (c.startsWith('2.01.08') || c.startsWith('2.01.09')) return 'Gerais';
+    if (c.startsWith('2.01.08') || c.startsWith('2.01.09')) return 'Gerais';                // inclui cooparticipação (2.01.09.04)
     if (c.startsWith('2.01.10')) return 'Viagens';
     if (c.startsWith('2.01.11')) return 'Contribuições';
     if (c.startsWith('2.01.12')) return 'Eventos';

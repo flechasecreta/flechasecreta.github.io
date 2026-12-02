@@ -633,7 +633,7 @@
         if (O.ok) { tr.append(el('td', null, f(oT))); tr.append(el('td', null, oT ? pct.format(d3.sum(col) / oT) : '')); } tb.append(tr); return col;
       };
       const cr = bloco('Receitas', REC_G, O.Rm, 'Receita'), cd = bloco('Despesas', DESP_G, O.Dm, 'Despesa');
-      const linhaT = (rot, vals, cls, o) => { const tr = el('tr', cls || null); tr.append(el('td', cls ? null : 'sub', rot)); vals.forEach((x) => tr.append(el('td', x < 0 ? 'neg' : null, f(x)))); const t2 = d3.sum(vals); tr.append(el('td', 'tot', f(t2))); if (O.ok) { tr.append(el('td', null, f(o))); tr.append(el('td', null, o ? pct.format(t2 / o) : '')); } tb.append(tr); };
+      const linhaT = (rot, vals, cls, o) => { const tr = el('tr', cls || null); tr.append(el('td', cls ? null : 'sub', rot)); vals.forEach((x) => tr.append(el('td', x < 0 ? 'neg' : null, f(x)))); const t2 = d3.sum(vals); tr.append(el('td', 'tot', f(t2))); if (O.ok) { if (Math.abs(o) < 0.5) o = 0; tr.append(el('td', null, f(o))); tr.append(el('td', null, o && cls !== 'res' ? pct.format(t2 / o) : '')); } tb.append(tr); };
       const resC = cr.map((v, i) => v - cd[i]); linhaT('Resultado operacional', resC, 'res', O.oR - O.oD);
       { const s = el('tr', 'sec'); const td2 = el('td'); td2.colSpan = O.ms.length + 3; s.append(el('td', null, 'Operações de crédito'), td2); tb.append(s); }
       linhaT('Captação de empréstimos', O.capt, null, O.oCapt); linhaT('(−) Amortização de empréstimos', O.amort.map((v) => -v), null, -O.oAmort);
