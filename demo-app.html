@@ -66,9 +66,9 @@ a{color:var(--brasa)}
 /* tablets e computadores: um pouco mais de área útil, mantendo uma coluna central */
 @media (min-width:900px){ .wrap{max-width:880px} .grade-part{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))} .modal{max-width:580px} }
 /* celular deitado: cabeçalho e abas mais baixos para sobrar espaço */
-@media (max-height:480px) and (orientation:landscape){ .topo .wrap{padding-block:4px} .topo .logo{width:36px;height:36px} .abas button{padding:3px 2px;grid-auto-flow:column;gap:6px;align-items:center} main{padding-bottom:calc(56px + var(--sab))} }
+@media (max-height:480px) and (orientation:landscape){ .topo .wrap{padding-block:4px} .topo .logo{width:36px;height:36px} .topo .wrap .marca-ca{display:none} .topo .wrap .sair-topo{transform:none} .abas button{padding:3px 2px;grid-auto-flow:column;gap:6px;align-items:center} main{padding-bottom:calc(56px + var(--sab))} }
 /* celulares bem estreitos */
-@media (max-width:360px){ .btn{padding:10px 14px} .faixa-info .val{font-size:17px} .topo .tit h1{font-size:17px} .topo .wrap .marca-ca svg{width:30px} .topo .wrap .marca-ca{padding:3px 4px} .abas.muitas button{font-size:9.5px;letter-spacing:-.02em} .abas.muitas .wrap{padding-left:2px;padding-right:2px} }
+@media (max-width:360px){ .btn{padding:10px 14px} .faixa-info .val{font-size:17px} .topo .tit h1{font-size:17px} .abas.muitas button{font-size:9.5px;letter-spacing:-.02em} .abas.muitas .wrap{padding-left:2px;padding-right:2px} }
 .abas button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- botões e campos ---------- */
@@ -107,6 +107,7 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .logo img{width:100%;height:100%;object-fit:cover}
 .topo .tit{min-width:0;flex:1}
 .topo .tit h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo .tit h1.quebra{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
 .topo .linha2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;opacity:.92;margin-top:2px}
 .auditor-tag{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--palha) 30%,transparent);color:#fff3d6;border:1px solid color-mix(in srgb,var(--palha) 60%,transparent);border-radius:999px;padding:1px 9px 1px 3px;font-weight:600}
 .auditor-tag .av{width:18px;height:18px}
@@ -115,8 +116,17 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .icobtn svg{width:22px;height:22px;display:block}
 .topo .sair-topo{display:grid;justify-items:center;gap:1px;flex:none;padding:6px 6px 4px}
 .topo .sair-topo span{font-size:10.5px;font-weight:600;opacity:.85;line-height:1}
-.topo .marca-ca{flex:none;display:block;background:#fff;border-radius:7px;padding:4px 5px;line-height:0;margin-right:-4px}
-.topo .marca-ca svg{display:block;width:38px;height:auto}
+/* símbolo da CA: botão pequeno no canto inferior direito da faixa; o toque abre a caixinha "Desenvolvido por" (02/12/2026) */
+.topo .wrap{position:relative}
+.topo .sair-topo{transform:translateY(-10px)}
+.topo .marca-ca{position:absolute;right:max(16px,var(--sar));bottom:6px;display:block;background:#fff;border:0;border-radius:4px;padding:2px 3px;line-height:0;cursor:pointer}
+.topo .marca-ca::after{content:"";position:absolute;inset:-12px -10px -6px}
+.topo .marca-ca svg{display:block;width:24px;height:auto}
+.ca-pop{position:fixed;z-index:45;width:236px;max-width:calc(100vw - 16px);background:var(--mata);color:var(--sobre-mata);border-radius:16px;padding:12px 12px 14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ca-pop::before{content:"";position:absolute;top:-7px;right:var(--seta,18px);width:14px;height:14px;background:var(--mata);transform:rotate(45deg);border-radius:2px}
+.ca-pop .ca-pop-r{font-size:13px;opacity:.9;margin-bottom:9px;position:relative}
+.ca-pop .ca-pop-placa{background:#fff;border-radius:10px;padding:10px 12px;position:relative}
+.ca-pop .ca-pop-placa svg{display:block;width:100%;height:auto}
 
 .faixa-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--linha);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;margin-top:16px}
 .faixa-info>div{background:var(--cartao);padding:12px 14px;min-width:0}
@@ -3598,7 +3608,21 @@ function desenharCabecalho(){
     simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
   var b=$('#t-grupos'); if(b) b.onclick=function(){ S.gid=null; lsSet('flecha-grupo',null); telaGrupos(); };
   $('#t-sair').onclick=pedirSaida;
+  ajustarTitulos();
 }
+/* Nome do grupo sempre inteiro no cabeçalho (02/12/2026): se não couber, a letra diminui até 15 px; se ainda assim não couber,
+   o nome quebra em mais de uma linha (nunca reticências). Refeito ao girar a tela e quando a fonte termina de carregar. */
+function ajustarTitulos(){
+  document.querySelectorAll('.topo .tit h1').forEach(function(h){
+    h.style.fontSize=''; h.classList.remove('quebra');
+    if(!h.clientWidth) return;
+    var f=parseFloat(getComputedStyle(h).fontSize);
+    while(h.scrollWidth>h.clientWidth && f>15){ f-=0.5; h.style.fontSize=f+'px'; }
+    if(h.scrollWidth>h.clientWidth) h.classList.add('quebra');
+  });
+}
+addEventListener('resize', ajustarTitulos);
+try{ document.fonts.ready.then(ajustarTitulos); }catch(e){}
 function desenharAbas(){
   var g=S.g;
   var vis=ABAS.filter(function(a){ return !a.se || a.se(g); });
@@ -4497,16 +4521,41 @@ function janelaMinhasIdeias(){
 var CA_SIMBOLO='<path fill="#0000f0" d="M172 18A144 144 0 0 0 172 306Z"/>'+
   '<path fill="#000" d="M198 18H314V132Z M198 306L314 190V306Z M358 306L432 190L503 306Z"/>'+
   '<path fill="#0000f0" d="M450 160L540 18L720 306H540Z"/>';
-/* Só o símbolo gráfico da CA (sem o nome), numa placa clara na faixa verde do cabeçalho (02/12/2026) */
-function simboloCA(){
-  return '<span class="marca-ca" role="img" aria-label="Desenvolvido por CA Arquitetura e Engenharia" title="Desenvolvido por CA Arquitetura e Engenharia">'+
-    '<svg viewBox="18 8 712 308" aria-hidden="true">'+CA_SIMBOLO+'</svg></span>';
+function logoCA(){
+  return '<svg viewBox="0 0 2690 332" role="img" aria-label="CA Arquitetura e Engenharia"><title>CA Arquitetura e Engenharia</title>'+CA_SIMBOLO+
+    '<text x="800" y="220" textLength="1870" lengthAdjust="spacingAndGlyphs" font-family="Helvetica Neue,Arial,Helvetica,sans-serif" font-weight="800" font-size="150" fill="#000">Arquitetura e Engenharia</text>'+
+  '</svg>';
 }
+/* Só o símbolo gráfico da CA (sem o nome), pequeno, no canto inferior direito da faixa do cabeçalho; o toque abre
+   a caixinha "Desenvolvido por" com a logo inteira (02/12/2026). O clique é tratado em document (o cabeçalho é redesenhado). */
+function simboloCA(){
+  return '<button type="button" class="marca-ca" aria-label="Desenvolvido por CA Arquitetura e Engenharia" aria-expanded="false">'+
+    '<svg viewBox="18 8 712 308" aria-hidden="true">'+CA_SIMBOLO+'</svg></button>';
+}
+function fecharCreditoCA(){
+  var p=document.querySelector('.ca-pop'); if(p) p.remove();
+  document.querySelectorAll('.marca-ca').forEach(function(b){ b.setAttribute('aria-expanded','false'); });
+}
+function abrirCreditoCA(btn){
+  fecharCreditoCA();
+  var r=btn.getBoundingClientRect(), p=document.createElement('div');
+  p.className='ca-pop'; p.id='ca-pop'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Desenvolvido por CA Arquitetura e Engenharia');
+  p.innerHTML='<div class="ca-pop-r">Desenvolvido por</div><div class="ca-pop-placa">'+logoCA()+'</div>';
+  document.body.appendChild(p);
+  var dir=Math.max(8, innerWidth-r.right-6);
+  p.style.top=(r.bottom+10)+'px'; p.style.right=dir+'px';
+  p.style.setProperty('--seta', Math.max(10, innerWidth-dir-(r.left+r.width/2)-7)+'px');
+  btn.setAttribute('aria-expanded','true');
+}
+document.addEventListener('click', function(e){
+  var b=e.target.closest && e.target.closest('.marca-ca');
+  if(b){ if(b.getAttribute('aria-expanded')==='true') fecharCreditoCA(); else abrirCreditoCA(b); return; }
+  if(!(e.target.closest && e.target.closest('.ca-pop'))) fecharCreditoCA();
+});
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') fecharCreditoCA(); });
+addEventListener('scroll', function(){ if(document.querySelector('.ca-pop')) fecharCreditoCA(); }, true);
 function rodapeAutor(){
-  return '<div class="autoria" id="autoria"><div class="autoria-r">Desenvolvido por</div>'+
-    '<svg viewBox="0 0 2690 332" role="img" aria-label="CA Arquitetura e Engenharia"><title>CA Arquitetura e Engenharia</title>'+CA_SIMBOLO+
-      '<text x="800" y="220" textLength="1870" lengthAdjust="spacingAndGlyphs" font-family="Helvetica Neue,Arial,Helvetica,sans-serif" font-weight="800" font-size="150" fill="#000">Arquitetura e Engenharia</text>'+
-    '</svg></div>';
+  return '<div class="autoria" id="autoria"><div class="autoria-r">Desenvolvido por</div>'+logoCA()+'</div>';
 }
 function janelaIdeias(a){
   var txt=pedidoIdeias(a, S.g);
