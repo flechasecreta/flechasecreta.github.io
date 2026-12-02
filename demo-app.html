@@ -25,6 +25,7 @@
   --suave:#e3e9e0;
   --ok:#2c7a4b; --aviso:#a86a12; --erro:#b5342b;
   --sobre-mata:#f3ead2;
+  --verde-txt:#2f5a42;  /* texto verde (resumos, preços): no modo escuro vira um verde claro */
   --f-titulo:"Young Serif", Georgia, "Times New Roman", serif;
   --f-texto:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -46,8 +47,8 @@ html.tela-capa,html.tela-capa body{background:var(--mata)}
 html.embutido .capa.compacta .cartao{margin-top:14px}
 html.embutido body,html.embutido{min-height:100%}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --mata:#16291e;--mata-2:#24402f;--brasa:#e0655a;--palha:#e2b65e;--fundo:#0f1712;--cartao:#17221b;--tinta:#e8eee9;--tinta-2:#a3b2a8;--linha:#2a3a30;--suave:#1e2c23;--ok:#5cc08a;--aviso:#e0a64a;--erro:#ef7b70;--sobre-mata:#f3ead2;color-scheme:dark}}
-:root[data-theme="dark"]{--mata:#16291e;--mata-2:#24402f;--brasa:#e0655a;--palha:#e2b65e;--fundo:#0f1712;--cartao:#17221b;--tinta:#e8eee9;--tinta-2:#a3b2a8;--linha:#2a3a30;--suave:#1e2c23;--ok:#5cc08a;--aviso:#e0a64a;--erro:#ef7b70;--sobre-mata:#f3ead2;color-scheme:dark}
+  --mata:#16291e;--mata-2:#24402f;--brasa:#e0655a;--palha:#e2b65e;--fundo:#0f1712;--cartao:#17221b;--tinta:#e8eee9;--tinta-2:#a3b2a8;--linha:#2a3a30;--suave:#1e2c23;--ok:#5cc08a;--aviso:#e0a64a;--erro:#ef7b70;--sobre-mata:#f3ead2;--verde-txt:#8fd0a3;color-scheme:dark}}
+:root[data-theme="dark"]{--mata:#16291e;--mata-2:#24402f;--brasa:#e0655a;--palha:#e2b65e;--fundo:#0f1712;--cartao:#17221b;--tinta:#e8eee9;--tinta-2:#a3b2a8;--linha:#2a3a30;--suave:#1e2c23;--ok:#5cc08a;--aviso:#e0a64a;--erro:#ef7b70;--sobre-mata:#f3ead2;--verde-txt:#8fd0a3;color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -133,25 +134,33 @@ main{padding-bottom:calc(90px + var(--sab))}
 .chips-p{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip-p{position:relative;font-weight:500}
 .chip-p input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.chip-p span{display:inline-block;border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:13.5px;background:#fff;color:var(--tinta);cursor:pointer;user-select:none;-webkit-user-select:none}
+.chip-p span{display:inline-block;border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:13.5px;background:var(--cartao);color:var(--tinta);cursor:pointer;user-select:none;-webkit-user-select:none}
 .chip-p input:checked+span{background:var(--mata);border-color:var(--mata);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip-p input:checked+span{background:var(--palha);border-color:var(--palha);color:#16291e;font-weight:700}}
+:root[data-theme="dark"] .chip-p input:checked+span{background:var(--palha);border-color:var(--palha);color:#16291e;font-weight:700}
 .chip-p input:focus-visible+span{outline:2px solid var(--palha);outline-offset:2px}
 .rotulo-p{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-2);margin-bottom:-4px}
-.grupo-p{border:1px solid var(--linha);border-radius:12px;padding:0 12px;background:#fff}
+.grupo-p{border:1px solid var(--linha);border-radius:12px;padding:0 12px;background:var(--cartao)}
 .grupo-p>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:11px 0;font-weight:600}
 .grupo-p>summary::-webkit-details-marker{display:none}
 .grupo-p>summary::after{content:'▾';margin-left:auto;color:var(--tinta-2)}
 .grupo-p[open]>summary::after{content:'▴'}
-.grupo-p .sel-p{font-weight:400;font-size:12.5px;color:var(--mata-2);order:3;flex-basis:100%}
+.grupo-p .sel-p{font-weight:400;font-size:12.5px;color:var(--verde-txt);order:3;flex-basis:100%}
 .grupo-p .sel-p:empty{display:none}
 .grupo-p .chips-p{padding-bottom:12px;margin-top:0}
 .ideias .ideia{border-top:1px solid var(--linha);padding:10px 0}
 .ideias .ideia:first-child{border-top:0}
 .ideia-t{font-weight:700;display:flex;gap:8px;align-items:flex-start}
-.ideia-t .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--palha);color:#fff;text-align:center;font-size:12.5px;line-height:22px}
-.ideia-p{color:var(--mata-2);font-weight:600;font-size:13px;margin:2px 0 2px 30px}
+.ideia-t .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--palha);color:#1d2620;text-align:center;font-size:12.5px;line-height:22px}
+.ideia-p{color:var(--verde-txt);font-weight:600;font-size:13px;margin:2px 0 2px 30px}
 .ideias .ideia .muted{margin-left:30px}
+/* "Desenvolvido por" (01/12/2026): cartão sempre claro, como uma placa, para a logo da CA manter as cores da marca nos dois modos */
+.autoria{margin:28px auto 8px;max-width:330px;background:#fff;color:#1d2620;border:1px solid #d5ddd3;border-radius:16px;padding:12px 18px 14px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.autoria .autoria-r{font-size:12.5px;color:#55615a;margin-bottom:6px}
+.autoria svg{display:block;width:100%;max-width:290px;height:auto;margin:0 auto}
 .faixa-ia{background:#fff7e6;border:1px solid #ecd3a1;border-radius:12px;padding:10px 12px;font-size:13px;color:#6b4a10}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .faixa-ia{background:#2a2414;border-color:#5a4a24;color:#f0d9a8}}
+:root[data-theme="dark"] .faixa-ia{background:#2a2414;border-color:#5a4a24;color:#f0d9a8}
 .tab-desemp{display:grid;font-size:13.5px;border:1px solid var(--linha);border-radius:12px;overflow:hidden;background:var(--cartao)}
 .tab-desemp>div{display:grid;grid-template-columns:minmax(0,1fr) 40px 56px 56px 56px;gap:6px;padding:7px 10px;border-top:1px solid var(--linha);align-items:center}
 @media (max-width:400px){.tab-desemp:not(.t3)>div{grid-template-columns:minmax(0,1fr) 30px 56px 56px}.tab-desemp:not(.t3)>div>span:nth-child(4){display:none}}
@@ -195,7 +204,7 @@ main{padding-bottom:calc(90px + var(--sab))}
 .abas .bolinha{position:absolute;top:4px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--brasa);border:2px solid var(--cartao)}
 
 /* ---------- avatar ---------- */
-.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--suave);display:inline-grid;place-items:center;font-family:var(--f-titulo);color:var(--mata-2);font-size:15px;overflow:hidden}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--suave);display:inline-grid;place-items:center;font-family:var(--f-titulo);color:var(--verde-txt);font-size:15px;overflow:hidden}
 .av.g{width:84px;height:84px;font-size:30px}
 .av.anon{background:var(--mata-2);color:var(--sobre-mata)}
 .av svg{width:55%;height:55%}
@@ -470,7 +479,9 @@ var TABELAS = {
   PedidosGrupo: ['id', 'nome', 'email', 'telefone', 'nomeGrupo', 'participantes', 'mensagem', 'status', 'criadoEm', 'decididoEm', 'resposta'],
   Suporte: ['id', 'grupoId', 'de', 'autor', 'texto', 'em', 'lido', 'resp', 'editado'],
   Recados: ['id', 'grupoId', 'participante', 'de', 'autor', 'texto', 'em', 'resp', 'editado'],
-  Log: ['em', 'email', 'acao', 'detalhe']
+  Log: ['em', 'email', 'acao', 'detalhe'],
+  // uso da IA (01/12/2026): um registro por pedido (sem nome nem e-mail: "quem" é um código), ou um saldo informado pelo administrador geral
+  UsoIA: ['em', 'dia', 'grupoId', 'quem', 'tipo', 'ideias', 'entrada', 'saida', 'custo']
 };
 
 /* ---------------------------------------------------------------------
@@ -1398,6 +1409,18 @@ var Core = (function () {
      Sigilo, seja qual for a IA (P.ia em gas.js): a IA recebe só o valor mínimo, o perfil para presentes e a lista de desejos do amigo — NUNCA nomes, e-mails, fotos,
      nem as alergias/restrições (vai só um aviso genérico). Só quem tirou pede, com a mesma proteção pela senha; nada é guardado. */
   var IA_POR_DIA = 5;
+  /* Uso e custo da IA (01/12/2026). Preço do Claude Haiku 5.5 em US$ por 1 milhão de tokens (pedidos de até 100 mil tokens de
+     entrada; conferido em 01/12/2026). A API não informa o saldo de créditos com a chave comum: o saldo é ESTIMADO a partir do
+     valor que o administrador geral copia do Claude Console, menos o custo dos pedidos feitos depois. */
+  var IA_PRECO = { entrada: 0.10, saida: 0.50 };
+  function custoIA(e, s) { return (e * IA_PRECO.entrada + s * IA_PRECO.saida) / 1e6; }
+  // P.ia devolve o texto (versões antigas e testes) ou {texto, uso} (uso = o "usage" da resposta: input_tokens/output_tokens)
+  function perguntarIA(texto) { var r = P.ia(texto); return typeof r === 'string' ? { texto: r, uso: null } : { texto: (r && r.texto) || '', uso: (r && r.uso) || null }; }
+  function registrarUsoIA(u, gid, tipo, n, uso) {
+    var e = +(uso && uso.input_tokens) || 0, sa = +(uso && uso.output_tokens) || 0;
+    var reg = function () { T('UsoIA').insert({ em: agora(), dia: hoje(), grupoId: gid, quem: Cripto.idPush(u.email), tipo: tipo, ideias: n, entrada: e, saida: sa, custo: custoIA(e, sa).toFixed(6) }); };
+    try { if (P.travar) P.travar(reg); else reg(); } catch (x) { }   // o registro nunca derruba o pedido
+  }
   function pedidoIA(g, perfil, desejos, outras, paraMim) {
     var p = perfil, l = [paraMim
       ? 'Estou participando de um amigo secreto em família, no Natal, no Brasil. A pessoa descrita abaixo sou EU: quero ideias de presente de que eu gostaria, para colocar na minha lista e sugerir a quem me tirou. Sugira de 6 a 8 ideias.'
@@ -1452,7 +1475,8 @@ var Core = (function () {
     var outras = [].concat(a.outras || []).map(function (t) { return String(t).substr(0, 90); }).slice(0, 16);
     var desejos = String(mm.desejos || '').substr(0, 800), resp = '', ideias = [];
     try {
-      resp = P.ia(pedidoIA(x.g, perfil, desejos, outras)); ideias = lerIdeias(resp);
+      var rr = perguntarIA(pedidoIA(x.g, perfil, desejos, outras)); resp = rr.texto; ideias = lerIdeias(resp);
+      registrarUsoIA(u, x.g.id, 'amigo', ideias.length, rr.uso);   // mesmo sem ideias: os tokens foram gastos
       if (!ideias.length) erro('A IA não respondeu direito desta vez. Tente de novo em instantes.');
     } catch (e) { if (P.contar) P.contar(chave, 90000, -1); throw e; }   // pedido que falhou não conta no limite do dia
     return { ideias: ideias, perguntas: lerPerguntas(resp), semPerfil: perfilVazio(perfil), semDesejos: !desejos, restantes: Math.max(0, IA_POR_DIA - usados) };
@@ -1472,7 +1496,8 @@ var Core = (function () {
     if (usados > IA_POR_DIA) { if (P.contar) P.contar(chave, 90000, -1); erro('Você já pediu ideias para a sua lista ' + IA_POR_DIA + ' vezes hoje. Amanhã tem mais.'); }
     var outras = [].concat(a.outras || []).map(function (t) { return String(t).substr(0, 90); }).slice(0, 16), resp = '', ideias = [];
     try {
-      resp = P.ia(pedidoIA(x.g, perfil, desejos, outras, true)); ideias = lerIdeias(resp);
+      var rr = perguntarIA(pedidoIA(x.g, perfil, desejos, outras, true)); resp = rr.texto; ideias = lerIdeias(resp);
+      registrarUsoIA(u, x.g.id, 'minha', ideias.length, rr.uso);
       if (!ideias.length) erro('A IA não respondeu direito desta vez. Tente de novo em instantes.');
     } catch (e) { if (P.contar) P.contar(chave, 90000, -1); throw e; }
     return { ideias: ideias, restantes: Math.max(0, IA_POR_DIA - usados) };
@@ -1880,6 +1905,37 @@ var Core = (function () {
   api.desempenho = function (a) {
     var u = sessao(a.token); exigirSuper(u);
     return P.desempenho ? P.desempenho(!!a.zerar) : { desde: '', itens: [], indisponivel: true };
+  };
+  /* Central → IA (01/12/2026): resumo do uso da IA para o administrador geral. Só números: quantos pedidos, quantas ideias,
+     quantas pessoas pediram (contadas pelo código, sem nomes) e o custo. Nada diz quem pediu, nem para quem. */
+  api.usoIA = function (a) {
+    var u = sessao(a.token); exigirSuper(u);
+    var rows = T('UsoIA').all(), saldo = null, ped = [], d = hoje();
+    rows.forEach(function (r) { if (r.tipo === 'saldo') saldo = r; else if (r.tipo === 'amigo' || r.tipo === 'minha') ped.push(r); });
+    var soma = function (l, k) { return l.reduce(function (t, r) { return t + (+r[k] || 0); }, 0); };
+    var pessoas = function (l) { var o = {}; l.forEach(function (r) { o[r.quem] = 1; }); return Object.keys(o).length; };
+    var depois = saldo ? ped.filter(function (r) { return r.em > saldo.em; }) : [];
+    var gastoDepois = soma(depois, 'custo'), custo = soma(ped, 'custo');
+    var grupos = {}; T('Grupos').all().forEach(function (g) { grupos[g.id] = g.nome; });
+    var porGrupo = {}; ped.forEach(function (r) { (porGrupo[r.grupoId] = porGrupo[r.grupoId] || []).push(r); });
+    return {
+      ativa: !(P.iaAtiva && !P.iaAtiva()), preco: IA_PRECO, limiteDia: IA_POR_DIA,
+      pedidos: ped.length, amigo: ped.filter(function (r) { return r.tipo === 'amigo'; }).length, minha: ped.filter(function (r) { return r.tipo === 'minha'; }).length,
+      hoje: ped.filter(function (r) { return r.dia === d; }).length, ideias: soma(ped, 'ideias'), pessoas: pessoas(ped),
+      entrada: soma(ped, 'entrada'), saida: soma(ped, 'saida'), custo: +custo.toFixed(4), media: ped.length ? +(custo / ped.length).toFixed(5) : 0,
+      desde: ped.length ? ped[0].em : '',
+      saldo: saldo ? { informado: +saldo.custo, em: saldo.em, gasto: +gastoDepois.toFixed(4), estimado: +((+saldo.custo) - gastoDepois).toFixed(4), pedidos: depois.length } : null,
+      grupos: Object.keys(porGrupo).map(function (gid) {
+        var l = porGrupo[gid]; return { nome: grupos[gid] || 'Grupo removido', participantes: membros(gid).length, pessoas: pessoas(l), pedidos: l.length, ideias: soma(l, 'ideias') };
+      }).sort(function (x, y) { return y.pedidos - x.pedidos; })
+    };
+  };
+  api.salvarSaldoIA = function (a) {
+    var u = sessao(a.token); exigirSuper(u);
+    var v = String(a.valor == null ? '' : a.valor).replace(/US\$|\$|\s/gi, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(v) || +v > 100000) erro('Informe o saldo em dólares, por exemplo 4,87.');
+    T('UsoIA').insert({ em: agora(), dia: hoje(), grupoId: '', quem: '', tipo: 'saldo', ideias: '', entrada: '', saida: '', custo: (+v).toFixed(4) });
+    return api.usoIA(a);
   };
   api.statusAvisos = function (a) {
     var u = sessao(a.token); exigirSuper(u);
@@ -2547,7 +2603,7 @@ var Core = (function () {
     // campos que começam com "_" são marcas internas do servidor (ex.: _liberado, depois de conferida a senha): nunca valem vindos do aparelho
     if (args && typeof args === 'object') Object.keys(args).forEach(function (k) { if (k.charAt(0) === '_') delete args[k]; });
     try {
-      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente|minhasIdeias)$/.test(nome);
+      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente|minhasIdeias|usoIA)$/.test(nome);
       var r = escrita && P.travar ? P.travar(function () { return api[nome](args || {}); }) : api[nome](args || {});
       return { ok: nome === 'fotos' || nome === 'imagem' ? r : trocarFotos(r) };
     } catch (e) {
@@ -2682,7 +2738,8 @@ var P = {
     if (/não repita/.test(texto)) base.reverse();
     var r = { ideias: base };
     if (/Não sei nada/.test(texto)) r.perguntas = ['Qual foi o melhor presente que você já ganhou?', 'O que você faz para relaxar no fim de semana?', 'Tem alguma coisa em casa que você vive dizendo que precisa trocar?'];
-    return JSON.stringify(r);
+    // tokens de exemplo, para a Central → IA mostrar números na demonstração
+    return { texto: JSON.stringify(r), uso: { input_tokens: 300 + Math.round(String(texto).length / 4), output_tokens: 650 } };
   },
   umaVez: (function () { var vistos = {}; return function (k, seg) { var t = Date.now(); if (vistos[k] && t - vistos[k] < seg * 1000) return false; vistos[k] = t; return true; }; })(),
   /* na demonstração, todo pedido pendente é tratado como se a pessoa tivesse tocado em Iniciar no Telegram */
@@ -3257,6 +3314,7 @@ function telaLogin(msg){
     (MODO_DEMO? (function(){ var cf=window.DEMO_CONFIG; return '<div class="cartao pilha" style="margin-top:14px"><div class="rotulo">Demonstração</div>'+(cf? '<div>Experimente o Flecha Secreta com um grupo de exemplo, a <b>'+esc(cf.grupo)+'</b>. Tudo roda só no seu navegador: nenhum e-mail é enviado e nada é gravado de verdade.</div><div class="muted" style="font-size:13px">Use o botão <b>Demo</b>, no canto da tela, para entrar como outras pessoas, simular datas e ver os e-mails que seriam enviados.</div>' : '<div>Aqui você entra como qualquer participante sem senha (a senha inicial de todos é <b class="mono">natal123</b>). Comece como administrador:</div>')+
       '<button class="btn mata" id="l-demo">Entrar como '+esc(cf?cf.admin+' ('+cf.adminRot+')':'Aloísio (administrador)')+'</button><button class="btn sec" id="l-demo2">Entrar como '+esc(cf?cf.auditor+' ('+cf.auditorRot+')':'Dora (auditora)')+'</button></div>'; })():
       '<div style="text-align:center;margin-top:12px"><a href="'+esc((PORTAL||'https://flechasecreta.github.io')+'/demo.html')+'" target="_blank" rel="noopener" style="color:var(--sobre-mata);font-weight:600;font-size:14px">Quer conhecer antes? Veja uma demonstração →</a></div>')+
+    rodapeAutor()+
   '</div></div>';
   $('#f-login').onsubmit=function(ev){ ev.preventDefault(); var b=$('#l-ok'); ocupado(b, function(){ return chamar('entrar',{email:$('#l-email').value, senha:$('#l-senha').value}).then(entrou); }); };
   $('#l-pedir').onclick=function(){ var cf=MODO_DEMO && window.DEMO_CONFIG; if(cf){ window.open(cf.pedir, '_blank', 'noopener'); return; } telaPedidoGrupo(); };
@@ -4228,6 +4286,7 @@ function abaAjuda(c){
   /* 7. não resolveu? */
   if(membro && !g.souAdmin) h+='<div class="aj-fim"><h2 style="font-size:19px;margin-top:8px">💬 Não resolveu? Fale com os administradores</h2><div class="cartao pilha" id="aj-recados">'+carregando()+'</div></div>';
   else if(g.souAdmin && !g.souMestre) h+='<div class="aj-fim"><h2 style="font-size:19px;margin-top:8px">💬 Não resolveu?</h2><div class="cartao pilha"><div>Escreva para o administrador geral em <b>Admin → Mensagens → Falar com o administrador geral</b>.</div>'+ir('admin:mensagens','Abrir Admin → Mensagens')+'</div></div>';
+  h+=rodapeAutor();
   h+='</div>';
   c.innerHTML=h;
 
@@ -4427,6 +4486,16 @@ function janelaMinhasIdeias(){
       }).then(function(r){ if(!r) return; ger.textContent='Gerar outras ideias'; if(!r.restantes) ger.disabled=true; });
     };
   });
+}
+/* Rodapé "Desenvolvido por" com a logo da CA Arquitetura e Engenharia (vetor redesenhado da logo original; 01/12/2026) */
+function rodapeAutor(){
+  return '<div class="autoria" id="autoria"><div class="autoria-r">Desenvolvido por</div>'+
+    '<svg viewBox="0 0 2690 332" role="img" aria-label="CA Arquitetura e Engenharia"><title>CA Arquitetura e Engenharia</title>'+
+      '<path fill="#0000f0" d="M172 18A144 144 0 0 0 172 306Z"/>'+
+      '<path fill="#000" d="M198 18H314V132Z M198 306L314 190V306Z M358 306L432 190L503 306Z"/>'+
+      '<path fill="#0000f0" d="M450 160L540 18L720 306H540Z"/>'+
+      '<text x="800" y="220" textLength="1870" lengthAdjust="spacingAndGlyphs" font-family="Helvetica Neue,Arial,Helvetica,sans-serif" font-weight="800" font-size="150" fill="#000">Arquitetura e Engenharia</text>'+
+    '</svg></div>';
 }
 function janelaIdeias(a){
   var txt=pedidoIdeias(a, S.g);
@@ -4898,7 +4967,7 @@ function desenharCentral(c, pg){
     .sort(function(a,b){ return ((b.comprasPedido+b.devolucoes)-(a.comprasPedido+a.devolucoes)) || (a.id===S.gid?-1:b.id===S.gid?1:0); });
   var gsSup=pg.grupos.filter(function(x){ return x.suporte; }).sort(function(a,b){ return (b.suporte.pendente-a.suporte.pendente) || (b.suporte.em>a.suporte.em?1:-1); });
   function cont(n, alerta){ return n? ' <span class="cont'+(alerta?' alerta':'')+'">'+n+'</span>' : ''; }
-  var subs=[{id:'resumo',t:'Pendências',n:pd.total},{id:'compras',t:'Compras',n:pd.compras+pd.devolucoes},{id:'suporte',t:'Suporte',n:pd.suporte},{id:'grupos',t:'Grupos',n:pd.pedidosGrupo},{id:'notificacoes',t:'Notificações'},{id:'desempenho',t:'Desempenho'}];
+  var subs=[{id:'resumo',t:'Pendências',n:pd.total},{id:'compras',t:'Compras',n:pd.compras+pd.devolucoes},{id:'suporte',t:'Suporte',n:pd.suporte},{id:'grupos',t:'Grupos',n:pd.pedidosGrupo},{id:'notificacoes',t:'Notificações'},{id:'ia',t:'🤖 IA'},{id:'desempenho',t:'Desempenho'}];
   var sub=S.subCentral && subs.some(function(x){ return x.id===S.subCentral; })? S.subCentral : 'resumo';
   function aba(id){ return id===sub? '' : ' hidden'; }
   // itens de pendência, cada um leva à sub-aba certa
@@ -4931,10 +5000,13 @@ function desenharCentral(c, pg){
     '<div class="estado" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="rotulo">Do aplicativo</div><div class="n" style="font-size:17px;padding-top:4px">'+(S.eu.pushDisponivel?'✅ ligadas':'⚠️ não configuradas')+'</div></div><div><div class="rotulo">Telegram</div><div class="n" style="font-size:17px;padding-top:4px">'+(S.eu.avisoDisponivel?'✅ ligado':'⚠️ não configurado')+'</div></div></div>'+
     '<div id="cn-resumo" style="margin-top:12px">'+carregando()+'</div>'+
   '</div></div>'+
+  '<div data-sub="ia"'+aba('ia')+'><div class="secao" id="ci-box"></div></div>'+
   '<div data-sub="desempenho"'+aba('desempenho')+'><div class="secao" id="cd-box"></div></div>';
   ligarSubAbas(c, 'subCentral');
   var bd=$('[data-sub-ir="desempenho"]',c); if(bd) bd.addEventListener('click', function(){ desenharDesempenho($('#cd-box',c)); });
   if(sub==='desempenho') desenharDesempenho($('#cd-box',c));
+  var bi=$('[data-sub-ir="ia"]',c); if(bi) bi.addEventListener('click', function(){ desenharUsoIA($('#ci-box',c)); });
+  if(sub==='ia') desenharUsoIA($('#ci-box',c));
   $$('[data-ir-sub]',c).forEach(function(b){ b.onclick=function(){ var t=$('[data-sub-ir="'+b.dataset.irSub+'"]',c); if(t) t.click(); }; });
   $$('[data-ped]',c).forEach(function(cx){ desenharPedidos($('.ped-box',cx), cx.dataset.ped, cx.dataset.sort==='1'); });
   $$('[data-supg]',c).forEach(function(bx){ chamar('suporte',{grupoId:bx.dataset.supg}).then(function(d){ desenharSuporte(bx, bx.dataset.supg, d); }).catch(function(){ bx.innerHTML='<div class="muted">Não foi possível carregar.</div>'; }); });
@@ -4946,7 +5018,7 @@ function desenharCentral(c, pg){
 var NOMES_CHAMADA={_abrir:'Abrir o app (página)', eu:'Entrar / atualizar dados', grupo:'Dados do grupo', meuAmigo:'Meu amigo', revelarAmigo:'Ver o amigo (com senha)',
   conversas:'Lista de conversas', mensagens:'Abrir conversa', enviarMensagem:'Enviar mensagem', editarMensagem:'Editar mensagem', apagarMensagem:'Apagar mensagem',
   liberarConversa:'Liberar conversa (senha)', mural:'Mural', publicarMural:'Publicar no mural', apagarMural:'Apagar do mural', fotos:'Fotos (miniaturas)', imagem:'Foto grande',
-  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', minhasIdeias:'Ideias para a minha lista (IA)', salvarPerfilPresente:'Salvar perfil para presentes', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
+  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', minhasIdeias:'Ideias para a minha lista (IA)', salvarPerfilPresente:'Salvar perfil para presentes', usoIA:'Central → IA', salvarSaldoIA:'Salvar saldo da IA', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
 function nomeChamada(n){ return NOMES_CHAMADA[n] || n; }
 function seg(ms){ return ms==null? '—' : ms<1000? ms+' ms' : (ms/1000).toFixed(1).replace('.',',')+' s'; }
 function desenharDesempenho(box, zerar){
@@ -4974,6 +5046,35 @@ function desenharDesempenho(box, zerar){
     box.innerHTML=h;
     var z=$('#cd-zerar',box); if(z) z.onclick=function(){ desenharDesempenho(box, true); };
   }).catch(function(e){ box.innerHTML='<h2>Desempenho</h2><div class="faixa erro">'+esc(e.message||e)+'</div>'; });
+}
+/* Central → IA (01/12/2026): pedidos, ideias, pessoas que já pediram e o saldo ESTIMADO do crédito da Anthropic.
+   A API não informa o saldo com a chave comum: o administrador geral copia o valor do Claude Console e o app desconta
+   o custo dos pedidos feitos depois (tokens de cada resposta × preço do Haiku 5.5). Nada aqui identifica as pessoas. */
+function usd(v, casas){ return 'US$ '+(+v||0).toFixed(casas==null?2:casas).replace('.',','); }
+function milhar(n){ return String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function desenharUsoIA(box, d){
+  if(!box) return;
+  if(!d){ box.innerHTML='<h2>Ideias com IA</h2>'+carregando(); chamar('usoIA',{}).then(function(r){ desenharUsoIA(box, r); }).catch(function(e){ box.innerHTML='<h2>Ideias com IA</h2><div class="faixa erro">'+esc(e.message||e)+'</div>'; }); return; }
+  var sd=d.saldo, baixo=sd && sd.estimado<1;
+  var h='<h2>Ideias com IA <span class="muted" style="font-weight:400;font-size:14px">(Claude Haiku 5.5)</span></h2>'+
+    (d.ativa? '' : '<div class="faixa aviso-f" style="margin-bottom:10px"><div>A IA está <b>desligada</b>: falta a chave CLAUDE_KEY nas propriedades do script.</div></div>')+
+    '<div class="estado" id="ci-numeros" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="rotulo">Pedidos</div><div class="n">'+milhar(d.pedidos)+'</div></div><div><div class="rotulo">Ideias</div><div class="n">'+milhar(d.ideias)+'</div></div><div><div class="rotulo">Pessoas</div><div class="n">'+milhar(d.pessoas)+'</div></div></div>'+
+    '<div class="muted" style="font-size:13px;margin-top:6px">'+(d.pedidos? 'Hoje: <b>'+d.hoje+'</b> '+(d.hoje===1?'pedido':'pedidos')+' · para o amigo: <b>'+d.amigo+'</b> · para a própria lista: <b>'+d.minha+'</b>. "Pessoas" = quem pediu ao menos uma vez.' : 'Ninguém pediu ideias ainda.')+'</div>'+
+    '<h3 style="margin:16px 0 6px">💳 Saldo de créditos</h3><div class="cartao pilha" id="ci-saldo" style="gap:8px">'+
+      (sd? '<div class="'+(baixo?'faixa erro':'')+'" style="font-size:15px"><b>Saldo estimado: '+usd(sd.estimado)+'</b>'+(baixo?' — está acabando: coloque crédito no Claude Console.':'')+'</div>'+
+        '<div class="muted" style="font-size:13px">Você informou '+usd(sd.informado)+' em '+esc(horaBR(sd.em))+'. '+(sd.pedidos? 'Depois disso, '+sd.pedidos+' '+(sd.pedidos===1?'pedido custou':'pedidos custaram')+' '+usd(sd.gasto,4)+'.' : 'Nenhum pedido depois disso.')+'</div>'
+        : '<div class="muted" style="font-size:13.5px">Ainda não há saldo informado.</div>')+
+      '<div class="muted" style="font-size:12.5px">A Anthropic não informa o saldo ao app. Copie o valor da página de cobrança (Billing) do <b>Claude Console</b> e salve aqui: o app desconta sozinho o custo de cada pedido feito depois. Atualize sempre que colocar crédito.</div>'+
+      '<form class="linha-acoes" id="ci-f" style="gap:8px"><input class="inp" id="ci-valor" inputmode="decimal" placeholder="Saldo em US$, ex.: 4,87" style="flex:1;min-width:150px" autocomplete="off"><button class="btn sec peq">Salvar saldo</button></form></div>'+
+    '<h3 style="margin:16px 0 6px">Custo</h3><div class="cartao pilha" id="ci-custo" style="font-size:13.5px;gap:4px">'+
+      '<div><b>Total estimado:</b> '+usd(d.custo,4)+(d.pedidos? ' · média de '+usd(d.media,5)+' por pedido' : '')+'</div>'+
+      '<div class="muted">Tokens: '+milhar(d.entrada)+' de entrada e '+milhar(d.saida)+' de saída. Preço: '+usd(d.preco.entrada)+' / '+usd(d.preco.saida)+' por milhão de tokens (entrada / saída).</div>'+
+      '<div class="muted">Limite: '+d.limiteDia+' pedidos por pessoa por dia em cada botão (amigo e própria lista).</div></div>'+
+    (d.grupos.length? '<h3 style="margin:16px 0 6px">Por grupo</h3><div class="lista" id="ci-grupos">'+d.grupos.map(function(g){ return '<div class="item"><div class="txt"><div class="t1">'+esc(g.nome)+'</div><div class="t2" style="white-space:normal"><b>'+g.pessoas+' de '+g.participantes+'</b> participantes já pediram · '+g.pedidos+' '+(g.pedidos===1?'pedido':'pedidos')+' · '+g.ideias+' ideias</div></div></div>'; }).join('')+'</div>' : '')+
+    '<div class="muted" style="font-size:12.5px;margin-top:10px">'+(d.desde? 'Contagem desde '+esc(horaBR(d.desde))+'. ' : '')+'Ninguém é identificado: cada pessoa vira um código, e nada mostra para quem as ideias foram pedidas.</div>';
+  box.innerHTML=h;
+  $('#ci-f',box).onsubmit=function(ev){ ev.preventDefault(); var b=this.querySelector('button');
+    ocupado(b, function(){ return chamar('salvarSaldoIA',{valor:$('#ci-valor',box).value}).then(function(r){ aviso('Saldo salvo.'); desenharUsoIA(box, r); }); }); };
 }
 function horaBR(iso){ var d=new Date(iso); if(isNaN(d)) return ''; return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' às '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 /* Central → Notificações: resumo do grupo e cartões coloridos (verde = tem aviso ativo) */
