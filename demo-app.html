@@ -108,6 +108,8 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .tit{min-width:0;flex:1}
 .topo .tit h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topo .tit h1.quebra{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
+.topo .tit h1 .tit-t{display:inline-block;max-width:100%;vertical-align:top}
+.topo .tit h1:not(.quebra) .tit-t{max-width:none}
 .topo .linha2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;opacity:.92;margin-top:2px}
 .auditor-tag{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--palha) 30%,transparent);color:#fff3d6;border:1px solid color-mix(in srgb,var(--palha) 60%,transparent);border-radius:999px;padding:1px 9px 1px 3px;font-weight:600}
 .auditor-tag .av{width:18px;height:18px}
@@ -3602,7 +3604,7 @@ function desenharCabecalho(){
   var pend = S.eu && S.eu.pendencias && S.eu.pendencias.total;
   t.innerHTML='<div class="wrap">'+(multi?'<button class="icobtn" id="t-grupos" aria-label="Meus grupos'+(pend?' (há pendências)':'')+'" style="position:relative">'+I.grupos+(pend?'<i class="bolinha" style="position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--palha);border:2px solid var(--mata)"></i>':'')+'</button>':'')+
     '<div class="logo">'+(g.logo?'<img '+imgAttrs(g.logo)+' alt="Logo do grupo">':marca('#f3ead2'))+'</div>'+
-    '<div class="tit"><h1>'+esc(g.nome)+'</h1><div class="linha2">'+
+    '<div class="tit"><h1><span class="tit-t">'+esc(g.nome)+'</span></h1><div class="linha2">'+
       (g.auditor? '<span class="auditor-tag">'+avatar(g.auditor.foto,g.auditor.nome)+'Auditor: '+esc(g.auditor.nome)+'</span>' : '<span>Auditor a definir</span>')+
       '<span>'+g.participantes.length+' participantes</span>'+(g.suporte?'<span class="auditor-tag" style="padding:1px 9px">modo suporte</span>':'')+'</div></div>'+
     simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
@@ -3611,18 +3613,34 @@ function desenharCabecalho(){
   ajustarTitulos();
 }
 /* Nome do grupo sempre inteiro no cabeçalho (02/12/2026): se não couber, a letra diminui até 15 px; se ainda assim não couber,
-   o nome quebra em mais de uma linha (nunca reticências). Refeito ao girar a tela e quando a fonte termina de carregar. */
+   o nome quebra em mais de uma linha (nunca reticências).
+   03/12/2026 (Vídeo 6): no iPhone o cabeçalho é desenhado na hora, com os dados guardados, ANTES de a fonte do título chegar;
+   o ajuste medido com a fonte provisória (mais estreita) deixava o nome cortado até o cabeçalho ser redesenhado. Agora o nome
+   (span .tit-t, inline-block) é vigiado por ResizeObserver: troca de fonte, de largura ou tela que aparece refazem o ajuste. */
+function ajustarTitulo(h){
+  h.style.fontSize=''; h.classList.remove('quebra');
+  if(!h.clientWidth) return;
+  var f=parseFloat(getComputedStyle(h).fontSize);
+  while(h.scrollWidth>h.clientWidth && f>15){ f-=0.5; h.style.fontSize=f+'px'; }
+  if(h.scrollWidth>h.clientWidth) h.classList.add('quebra');
+  h._chave=h.clientWidth+'|'+(h.firstElementChild? h.firstElementChild.offsetWidth+'x'+h.firstElementChild.offsetHeight : '');
+}
+var vigiaTitulos = window.ResizeObserver ? new ResizeObserver(function(itens){
+  itens.forEach(function(it){
+    var h=it.target.closest('h1'); if(!h || !h.isConnected) return;
+    var s=h.firstElementChild, chave=h.clientWidth+'|'+(s? s.offsetWidth+'x'+s.offsetHeight : '');
+    if(chave!==h._chave) ajustarTitulo(h);   // só refaz se algo mudou desde o último ajuste (evita repetição sem fim)
+  });
+}) : null;
 function ajustarTitulos(){
+  if(vigiaTitulos) vigiaTitulos.disconnect();
   document.querySelectorAll('.topo .tit h1').forEach(function(h){
-    h.style.fontSize=''; h.classList.remove('quebra');
-    if(!h.clientWidth) return;
-    var f=parseFloat(getComputedStyle(h).fontSize);
-    while(h.scrollWidth>h.clientWidth && f>15){ f-=0.5; h.style.fontSize=f+'px'; }
-    if(h.scrollWidth>h.clientWidth) h.classList.add('quebra');
+    ajustarTitulo(h);
+    if(vigiaTitulos){ vigiaTitulos.observe(h); if(h.firstElementChild) vigiaTitulos.observe(h.firstElementChild); }
   });
 }
 addEventListener('resize', ajustarTitulos);
-try{ document.fonts.ready.then(ajustarTitulos); }catch(e){}
+try{ document.fonts.ready.then(ajustarTitulos); document.fonts.addEventListener('loadingdone', ajustarTitulos); }catch(e){}
 function desenharAbas(){
   var g=S.g;
   var vis=ABAS.filter(function(a){ return !a.se || a.se(g); });
