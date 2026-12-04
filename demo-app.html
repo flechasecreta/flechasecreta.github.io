@@ -110,6 +110,7 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .tit h1.quebra{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
 .topo .tit h1 .tit-t{display:inline-block;max-width:100%;vertical-align:top}
 .topo .tit h1:not(.quebra) .tit-t{max-width:none}
+.topo .app-nome{display:block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--palha);line-height:1.2;margin-bottom:1px;white-space:nowrap}
 .topo .linha2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;opacity:.92;margin-top:2px}
 .auditor-tag{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--palha) 30%,transparent);color:#fff3d6;border:1px solid color-mix(in srgb,var(--palha) 60%,transparent);border-radius:999px;padding:1px 9px 1px 3px;font-weight:600}
 .auditor-tag .av{width:18px;height:18px}
@@ -497,6 +498,8 @@ var TABELAS = {
   PedidosGrupo: ['id', 'nome', 'email', 'telefone', 'nomeGrupo', 'participantes', 'mensagem', 'status', 'criadoEm', 'decididoEm', 'resposta'],
   Suporte: ['id', 'grupoId', 'de', 'autor', 'texto', 'em', 'lido', 'resp', 'editado'],
   Recados: ['id', 'grupoId', 'participante', 'de', 'autor', 'texto', 'em', 'resp', 'editado'],
+  // participante <-> auditor (04/12/2026): o texto vai cifrado ("dados"); a conversa é com o auditor da época ("auditor")
+  FaleAuditor: ['id', 'grupoId', 'participante', 'auditor', 'de', 'autor', 'dados', 'em', 'resp', 'editado'],
   Log: ['em', 'email', 'acao', 'detalhe'],
   // uso da IA (01/12/2026): um registro por pedido (sem nome nem e-mail: "quem" é um código), ou um saldo informado pelo administrador geral
   UsoIA: ['em', 'dia', 'grupoId', 'quem', 'tipo', 'ideias', 'entrada', 'saida', 'custo']
@@ -985,6 +988,12 @@ var Core = (function () {
       if (e && e.e === velho) p.escolha = Cripto.cifrar({ e: novo });
       if (e && (e.a === velho || e.b === velho)) p.escolha = Cripto.cifrar({ a: e.a === velho ? novo : e.a, b: e.b === velho ? novo : e.b });
       if (Object.keys(p).length) T('Compras').update(function (k) { return k.id === r.id; }, p);
+    });
+    ['Recados', 'FaleAuditor'].forEach(function (tab) {
+      T(tab).all().forEach(function (r) {
+        var p = {}; ['participante', 'autor', 'auditor'].forEach(function (k) { if (r[k] != null && r[k] === velho) p[k] = novo; });
+        if (Object.keys(p).length) T(tab).update(function (k) { return k.id === r.id; }, p);
+      });
     });
     if (P.trocarSuperadmin && ehSuper(velho)) P.trocarSuperadmin(velho, novo);
   }
@@ -2098,9 +2107,76 @@ var Core = (function () {
     return conversasRecados(g, u.email);
   };
 
-  /* tipo 'suporte' (administradores <-> administrador geral) ou 'recado' (participante <-> administradores) */
+  /* ---------- participante: falar com o auditor do grupo (04/12/2026) ----------
+     A conversa é entre a pessoa e o auditor DA ÉPOCA: se o administrador troca o auditor, o novo não vê o que foi dito ao
+     anterior (e a pessoa começa uma conversa nova). O texto fica cifrado na planilha, porque pode falar do sorteio. */
+  function falasAuditor(gid, aud) {
+    aud = norm(aud);
+    return T('FaleAuditor').all().filter(function (r) { return r.grupoId === gid && aud && r.auditor === aud; })
+      .map(function (r) { var d = Cripto.decifrar(r.dados) || {}; return { id: r.id, participante: r.participante, de: r.de, autor: r.autor, texto: d.t || '', em: r.em, resp: r.resp, editado: r.editado }; })
+      .sort(function (p, q) { return p.em < q.em ? -1 : 1; });
+  }
+  function exigirFalaAuditor(u, gid) {
+    var x = exigirMembro(u, gid); exigirParticipante(x);
+    var aud = norm(x.g.auditor);
+    if (!aud) erro('Este grupo ainda não tem auditor.');
+    if (aud === u.email) erro('Você é o auditor deste grupo: as mensagens dos participantes chegam na aba Auditor.');
+    return { x: x, aud: aud };
+  }
+  api.recadosAuditor = function (a) {
+    var u = sessao(a.token), x = exigirMembro(u, a.grupoId); exigirParticipante(x);
+    var aud = norm(x.g.auditor), pa = usuario(aud) || {};
+    if (!aud || aud === u.email) return { auditor: aud ? { nome: pa.nome || aud, foto: pa.foto || '' } : null, souAuditor: aud === u.email, itens: [] };
+    return { auditor: { nome: pa.nome || aud, foto: pa.foto || '' }, souAuditor: false,
+      itens: itensFio(falasAuditor(x.g.id, aud).filter(function (r) { return r.participante === u.email; }), u.email) };
+  };
+  api.falarComAuditor = function (a) {
+    var u = sessao(a.token), r = exigirFalaAuditor(u, a.grupoId), g = r.x.g, t = String(a.texto || '').trim();
+    if (!t) erro('Escreva sua mensagem.');
+    var resp = respostaValida(falasAuditor(g.id, r.aud).filter(function (k) { return k.participante === u.email; }), a.respostaA);
+    if (!primeiraVez('auditor:' + g.id + ':' + u.email, 20)) erro('Aguarde alguns segundos antes de enviar outra mensagem.');
+    T('FaleAuditor').insert({ id: Cripto.token().substr(0, 12), grupoId: g.id, participante: u.email, auditor: r.aud, de: 'p', autor: u.email, dados: Cripto.cifrar({ t: t.substr(0, 3000) }), em: agora(), resp: resp, editado: '' });
+    // o aviso e o e-mail NÃO levam o texto: ele pode falar do sorteio e ficaria guardado na caixa de e-mail e na tela de bloqueio
+    avisar(r.aud, 'Mensagem para o auditor 📋', nomeDe(u.email) + ' escreveu para você. Veja na aba Auditor.', { ir: 'auditor', g: g.id });
+    P.enviarEmail({ para: r.aud, assunto: APP_NOME + ': mensagem para o auditor (' + g.nome + ')', html: moldura('Mensagem para o auditor',
+      '<p><b>' + esc(nomeDe(u.email)) + '</b>, participante do grupo <b>' + esc(g.nome) + '</b>, escreveu para você, que é o auditor.</p>' +
+      '<p>Por cuidado com o sorteio, a mensagem não vem neste e-mail: leia e responda no aplicativo, na aba <b>Auditor</b>.</p>' + botao(P.urlApp(), 'Abrir o aplicativo'), g) });
+    log(u.email, 'fala-auditor', g.nome);
+    return api.recadosAuditor(a);
+  };
+  function conversasAuditor(g, aud) {
+    var por = {};
+    falasAuditor(g.id, aud).forEach(function (r) { (por[r.participante] = por[r.participante] || []).push(r); });
+    return Object.keys(por).filter(function (e) { return membro(g.id, e); }).map(function (e) {
+      var rs = por[e], ult = rs[rs.length - 1], pu = usuario(e) || {};
+      return { email: e, nome: pu.nome || e, foto: pu.foto || '', pendente: ult.de === 'p', ultima: resumo(ult.texto, 90), em: ult.em, itens: itensFio(rs, aud) };
+    }).sort(function (p, q) { return (q.pendente - p.pendente) || (q.em > p.em ? 1 : -1); });
+  }
+  function exigirAuditor(u, gid) {
+    var x = exigirMembro(u, gid);
+    if (norm(x.g.auditor) !== u.email) erro('Apenas o auditor do grupo.');
+    return x;
+  }
+  api.conversasAuditor = function (a) {
+    var u = sessao(a.token), x = exigirAuditor(u, a.grupoId);
+    return conversasAuditor(x.g, u.email);
+  };
+  api.responderComoAuditor = function (a) {
+    var u = sessao(a.token), x = exigirAuditor(u, a.grupoId), g = x.g, alvo = norm(a.email), t = String(a.texto || '').trim();
+    if (!membro(g.id, alvo) || alvo === u.email) erro('Participante não encontrado.');
+    if (!t) erro('Escreva a resposta.');
+    var resp = respostaValida(falasAuditor(g.id, u.email).filter(function (k) { return k.participante === alvo; }), a.respostaA);
+    T('FaleAuditor').insert({ id: Cripto.token().substr(0, 12), grupoId: g.id, participante: alvo, auditor: u.email, de: 'a', autor: u.email, dados: Cripto.cifrar({ t: t.substr(0, 3000) }), em: agora(), resp: resp, editado: '' });
+    avisar(alvo, 'Resposta do auditor 📋', nomeDe(u.email) + ' respondeu. Veja no fim da aba Ajuda, em Fale com o Auditor.', { ir: 'ajuda', g: g.id });
+    P.enviarEmail({ para: alvo, assunto: APP_NOME + ': resposta do auditor (' + g.nome + ')', html: moldura('Resposta do auditor',
+      '<p><b>' + esc(nomeDe(u.email)) + '</b>, auditor do grupo, respondeu à sua mensagem.</p><p>Por cuidado com o sorteio, a resposta não vem neste e-mail: veja no aplicativo, no fim da aba <b>Ajuda</b>, em <b>Fale com o Auditor</b>.</p>' + botao(P.urlApp(), 'Abrir o aplicativo'), g) });
+    log(u.email, 'auditor-respondeu', g.nome);
+    return conversasAuditor(g, u.email);
+  };
+
+  /* tipo 'suporte' (administradores <-> administrador geral), 'recado' (participante <-> administradores) ou 'auditor' (participante <-> auditor) */
   function mensagemDeFio(u, a) {
-    var x = exigirMembro(u, a.grupoId), tab = a.tipo === 'suporte' ? 'Suporte' : a.tipo === 'recado' ? 'Recados' : erro('Tipo inválido.');
+    var x = exigirMembro(u, a.grupoId), tab = a.tipo === 'suporte' ? 'Suporte' : a.tipo === 'recado' ? 'Recados' : a.tipo === 'auditor' ? 'FaleAuditor' : erro('Tipo inválido.');
     if (tab === 'Suporte') exigirAdmin(u, a.grupoId);
     var m = T(tab).all().filter(function (k) { return k.id === a.id && k.grupoId === x.g.id; })[0];
     if (!m) erro('Mensagem não encontrada. Ela pode ter sido apagada.');
@@ -2109,13 +2185,14 @@ var Core = (function () {
   }
   function respostaFio(u, a, r) {
     if (r.tab === 'Suporte') return api.suporte(a);
+    if (r.tab === 'FaleAuditor') return a.visao === 'auditor' ? api.conversasAuditor(a) : api.recadosAuditor(a);
     return a.visao === 'admin' ? api.recadosParticipantes(a) : api.recados(a);
   }
   api.editarFio = function (a) {
     var u = sessao(a.token), r = mensagemDeFio(u, a), t = String(a.texto || '').trim();
     if (!dentroDoPrazo(r.m.em)) erro('O prazo para editar acabou: a mensagem só pode ser editada até 10 minutos depois de enviada.');
     if (!t) erro('A mensagem não pode ficar vazia. Se quiser, apague a mensagem.');
-    T(r.tab).update(function (k) { return k.id === r.m.id; }, { texto: t.substr(0, 3000), editado: agora() });
+    T(r.tab).update(function (k) { return k.id === r.m.id; }, r.tab === 'FaleAuditor' ? { dados: Cripto.cifrar({ t: t.substr(0, 3000) }), editado: agora() } : { texto: t.substr(0, 3000), editado: agora() });
     return respostaFio(u, a, r);
   };
   api.apagarFio = function (a) {
@@ -2621,7 +2698,7 @@ var Core = (function () {
     // campos que começam com "_" são marcas internas do servidor (ex.: _liberado, depois de conferida a senha): nunca valem vindos do aparelho
     if (args && typeof args === 'object') Object.keys(args).forEach(function (k) { if (k.charAt(0) === '_') delete args[k]; });
     try {
-      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente|minhasIdeias|usoIA)$/.test(nome);
+      var escrita = !/^(info|grupo|eu|meuAmigo|conversas|mensagens|mural|resultado|folhaAuditor|lerLink|compraInfo|pedidosCompra|painelGeral|suporte|recados|recadosParticipantes|pacote|fotos|imagem|statusAvisos|desempenho|ideiasPresente|minhasIdeias|usoIA|recadosAuditor|conversasAuditor)$/.test(nome);
       var r = escrita && P.travar ? P.travar(function () { return api[nome](args || {}); }) : api[nome](args || {});
       return { ok: nome === 'fotos' || nome === 'imagem' ? r : trocarFotos(r) };
     } catch (e) {
@@ -3604,8 +3681,7 @@ function desenharCabecalho(){
   var pend = S.eu && S.eu.pendencias && S.eu.pendencias.total;
   t.innerHTML='<div class="wrap">'+(multi?'<button class="icobtn" id="t-grupos" aria-label="Meus grupos'+(pend?' (há pendências)':'')+'" style="position:relative">'+I.grupos+(pend?'<i class="bolinha" style="position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--palha);border:2px solid var(--mata)"></i>':'')+'</button>':'')+
     '<div class="logo">'+(g.logo?'<img '+imgAttrs(g.logo)+' alt="Logo do grupo">':marca('#f3ead2'))+'</div>'+
-    '<div class="tit"><h1><span class="tit-t">'+esc(g.nome)+'</span></h1><div class="linha2">'+
-      (g.auditor? '<span class="auditor-tag">'+avatar(g.auditor.foto,g.auditor.nome)+'Auditor: '+esc(g.auditor.nome)+'</span>' : '<span>Auditor a definir</span>')+
+    '<div class="tit"><span class="app-nome" id="t-app">Flecha Secreta</span><h1><span class="tit-t">'+esc(g.nome)+'</span></h1><div class="linha2">'+
       '<span>'+g.participantes.length+' participantes</span>'+(g.suporte?'<span class="auditor-tag" style="padding:1px 9px">modo suporte</span>':'')+'</div></div>'+
     simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
   var b=$('#t-grupos'); if(b) b.onclick=function(){ S.gid=null; lsSet('flecha-grupo',null); telaGrupos(); };
@@ -4130,11 +4206,12 @@ function textoBoasVindasAdmin(){
     '<div><b>Sigilo total:</b> você participa como todo mundo e <b>nunca vê quem tirou quem</b>. A lista completa só abre no dia seguinte à revelação.</div></div>';
 }
 function textoBoasVindasAuditor(g){
-  return '<div class="papel"><h3>📋 Você recebeu a missão de Auditor</h3><div>Sua missão é garantir que a brincadeira seja justa. Por isso, seu nome aparece em destaque no topo do grupo.</div><ul>'+
+  return '<div class="papel"><h3>📋 Você recebeu a missão de Auditor</h3><div>Sua missão é garantir que a brincadeira seja justa.</div><ul>'+
     '<li>Na aba <b>Auditor</b>, imprima a <b>Folha do Auditor</b> antes da revelação.</li>'+
     '<li>No dia, anote na ordem quem revela e quem cada um tirou. O próximo a revelar é sempre o amigo secreto do anterior.</li>'+
     '<li>Se o círculo voltar ao primeiro antes da última pessoa, alguém trocou de amigo secreto: houve trapaça! 😈</li>'+
     '<li>Registre o resultado no aplicativo: todos verão o aviso no topo do grupo.</li>'+
+    '<li>Os participantes podem falar com você em <b>Fale com o Auditor</b>, no fim da aba Ajuda. As mensagens chegam na aba <b>Auditor</b>.</li>'+
     '<li>No dia seguinte à revelação, você recebe o <b>resultado oficial completo</b>'+(g.compraAtiva?' e o resumo das compras de escolha':'')+', para conferir tudo.</li></ul></div>';
 }
 function mostrarBoasVindas(papeis){
@@ -4296,6 +4373,7 @@ function abaAjuda(c){
       'Na revelação, anote na ordem quem revela e quem cada um tirou. O próximo a revelar é sempre o amigo secreto do anterior.',
       'Se o círculo voltar ao primeiro antes da última linha, alguém trocou de amigo secreto: houve trapaça! 😈',
       'A partir do dia da revelação, registre no aplicativo se houve trapaça. Todos verão o aviso no topo do grupo.',
+      '<b>Mensagens dos participantes:</b> o que escrevem em “Fale com o Auditor” (no fim da Ajuda) chega na aba Auditor e nas notificações. O e-mail só avisa que há mensagem, sem o texto. Toque numa conversa para responder.',
       'No dia seguinte à revelação, a aba mostra o <b>resultado oficial completo</b>'+(g.compraAtiva?' e o resumo das compras de escolha (quantidade e total arrecadado)':'')+'.'
     ]), ' class="papel-ajuda"'));
   if(g.souAdmin) h+=secao('aj-admin','Para você, administrador',
@@ -4334,11 +4412,13 @@ function abaAjuda(c){
   /* 7. não resolveu? */
   if(membro && !g.souAdmin) h+='<div class="aj-fim"><h2 style="font-size:19px;margin-top:8px">💬 Não resolveu? Fale com os administradores</h2><div class="cartao pilha" id="aj-recados">'+carregando()+'</div></div>';
   else if(g.souAdmin && !g.souMestre) h+='<div class="aj-fim"><h2 style="font-size:19px;margin-top:8px">💬 Não resolveu?</h2><div class="cartao pilha"><div>Escreva para o administrador geral em <b>Admin → Mensagens → Falar com o administrador geral</b>.</div>'+ir('admin:mensagens','Abrir Admin → Mensagens')+'</div></div>';
+  if(membro && g.auditor && !g.souAuditor) h+='<div class="aj-fim" id="aj-auditor"><h2 style="font-size:19px;margin-top:8px">📋 Fale com o Auditor</h2><div class="cartao pilha" id="aj-auditor-fio">'+carregando()+'</div></div>';
   h+=rodapeAutor();
   h+='</div>';
   c.innerHTML=h;
 
   $$('[data-ir]',c).forEach(function(b){ b.onclick=function(){ irPara(b.dataset.ir); }; });
+  var ra=$('#aj-auditor-fio',c); if(ra) chamar('recadosAuditor',{grupoId:S.gid}).then(function(d){ if(!document.body.contains(ra)) return; if(!d.auditor || d.souAuditor){ ra.closest('.aj-fim').hidden=true; return; } desenharFalaAuditor(ra, d); }).catch(function(){ var f=ra.closest('.aj-fim'); if(f) f.hidden=true; });
   var rc=$('#aj-recados',c); if(rc) chamar('recados',{grupoId:S.gid}).then(function(d){ if(document.body.contains(rc)) desenharRecados(rc, d); }).catch(function(){ var f=rc.closest('.aj-fim'); if(f) f.remove(); });
   if(membro) desenharPassos($('#aj-passos',c));
 
@@ -4680,6 +4760,16 @@ function desenharRecados(box, d){
     editar:function(id, t){ return chamar('editarFio',{grupoId:S.gid, tipo:'recado', id:id, texto:t}).then(function(d2){ return d2.itens; }); },
     apagar:function(id){ return chamar('apagarFio',{grupoId:S.gid, tipo:'recado', id:id}).then(function(d2){ return d2.itens; }); } });
 }
+/* Participante -> auditor do grupo (04/12/2026). A conversa é só entre os dois. */
+function desenharFalaAuditor(box, d){
+  fio(box, { itens:d.itens, placeholder:'Escreva sua mensagem para o auditor…', rotulo:'Enviar para o auditor',
+    intro:'<div class="revelado" style="gap:10px">'+avatar(d.auditor.foto,d.auditor.nome)+'<div><b>'+esc(d.auditor.nome)+'</b><div class="muted" style="font-size:12.5px">Auditor do grupo</div></div></div>'+
+      '<div class="muted" style="font-size:14px">O auditor cuida para que a brincadeira seja justa. Dúvidas sobre a revelação, o círculo ou alguma suspeita? Escreva aqui. Só o auditor lê; nem os administradores veem. A resposta aparece aqui.</div>',
+    rotuloAutor:function(m){ return m.minha?'Você':m.autor+' (auditor)'; },
+    enviar:function(t, r){ return chamar('falarComAuditor',{grupoId:S.gid, texto:t, respostaA:r}).then(function(d2){ aviso('Mensagem enviada ao auditor.'); return d2.itens; }); },
+    editar:function(id, t){ return chamar('editarFio',{grupoId:S.gid, tipo:'auditor', id:id, texto:t}).then(function(d2){ return d2.itens; }); },
+    apagar:function(id){ return chamar('apagarFio',{grupoId:S.gid, tipo:'auditor', id:id}).then(function(d2){ return d2.itens; }); } });
+}
 
 function desenharEmail(box){
   var eu=S.eu;
@@ -4856,13 +4946,30 @@ function abaAuditor(c){
       '<div class="secao"><h2>Registro de trapaça</h2>'+(g.diaRevelacao?
         '<div class="cartao pilha"><div>Depois da revelação, registre se o círculo fechou certinho. Todos verão o aviso no topo do grupo.</div><div class="alternar" role="group"><button type="button" data-tp="nao" aria-pressed="'+(g.trapaca==='nao')+'">Sem trapaça</button><button type="button" data-tp="sim" aria-pressed="'+(g.trapaca==='sim')+'">Houve trapaça 😈</button></div><label class="campo">Observação (opcional)<input class="inp" id="au-nota" value="'+esc(g.trapacaNota||'')+'" placeholder="Ex.: o círculo fechou na linha 9"></label><button class="btn" id="au-ok">Registrar</button></div>'
         : '<div class="cartao cadeado">'+I.cadeado+'<div>O registro abre no dia da revelação ('+dataBR(g.dataRevelacao)+').</div></div>')+'</div>'+
-      (g.resultadoLiberado? '<div class="secao"><h2>Resultado oficial</h2>'+blocoTotaisCompras(g.comprasAuditor)+'<button class="btn sec" id="au-res">Ver lista completa do sorteio</button></div>':'');
+      (g.resultadoLiberado? '<div class="secao"><h2>Resultado oficial</h2>'+blocoTotaisCompras(g.comprasAuditor)+'<button class="btn sec" id="au-res">Ver lista completa do sorteio</button></div>':'')+
+      '<div class="secao" id="au-msgs"><h2>Mensagens dos participantes</h2><div id="au-rec">'+carregando()+'</div></div>';
+    var arec=$('#au-rec',c); if(arec) chamar('conversasAuditor',{grupoId:S.gid}).then(function(l){ if(document.body.contains(arec)) desenharConversasAuditor(arec, l); }).catch(function(){ var s2=$('#au-msgs',c); if(s2) s2.hidden=true; });
     var bi=$('#au-imp'); if(bi) bi.onclick=function(){ imprimir(folhaHTML(f)); };
     var tp=g.trapaca;
     $$('[data-tp]',c).forEach(function(b){ b.onclick=function(){ tp=b.dataset.tp; $$('[data-tp]',c).forEach(function(x){ x.setAttribute('aria-pressed', x===b); }); }; });
     var ok=$('#au-ok'); if(ok) ok.onclick=function(){ if(!tp) return aviso('Escolha uma opção.', true); ocupado(ok, function(){ return chamar('registrarTrapaca',{grupoId:S.gid, trapaca:tp==='sim', nota:$('#au-nota').value}).then(function(g2){ S.g=g2; aviso('Registrado.'); }); }); };
     var br=$('#au-res'); if(br) br.onclick=function(){ verResultado(); };
   });
+}
+/* Conversas dos participantes com o auditor (só o auditor vê) */
+function desenharConversasAuditor(box, l){
+  var pend=l.filter(function(x){ return x.pendente; }).length;
+  box.innerHTML= l.length? (pend? '<div class="faixa aviso-f" style="margin-bottom:10px"><div><b>'+pend+'</b> conversa(s) aguardando sua resposta.</div></div>':'')+'<div class="lista">'+l.map(function(x,i){ return '<button class="item" data-ac="'+i+'">'+avatar(x.foto,x.nome)+'<div class="txt"><div class="t1">'+esc(x.nome)+(x.pendente?' <span class="chip aviso">aguardando resposta</span>':'')+'</div><div class="t2">'+esc(x.ultima)+'</div></div><span class="hora">'+quando(x.em)+'</span></button>'; }).join('')+'</div>'
+    : '<div class="cartao muted">Nenhuma mensagem ainda. Os participantes podem escrever para você no fim da aba Ajuda, em “Fale com o Auditor”. Só você lê essas conversas.</div>';
+  $$('[data-ac]',box).forEach(function(b){ b.onclick=function(){ var x=l[+b.dataset.ac];
+    modal('<div class="revelado">'+avatar(x.foto,x.nome)+'<div><h2>'+esc(x.nome)+'</h2><div class="muted" style="font-size:13px">Mensagens para o auditor</div></div></div><div id="ac-fio" class="pilha" style="gap:10px"></div><div class="muted" style="font-size:12.5px">'+esc(x.nome)+' vê a resposta no fim da aba Ajuda e recebe um aviso (sem o texto).</div><button class="btn sec" data-fechar>Fechar</button>', function(m){
+      function achar(l2){ l=l2; desenharConversasAuditor(box, l2); var y=l2.filter(function(k){ return k.email===x.email; })[0]; return y? y.itens : []; }
+      fio($('#ac-fio',m), { itens:x.itens, placeholder:'Responder a '+x.nome+'…', rotulo:'Enviar resposta',
+        rotuloAutor:function(k){ return k.minha?'Você':k.autor; },
+        enviar:function(t, r){ return chamar('responderComoAuditor',{grupoId:S.gid, email:x.email, texto:t, respostaA:r}).then(function(l2){ aviso('Resposta enviada para '+x.nome+'.'); return achar(l2); }); },
+        editar:function(id, t){ return chamar('editarFio',{grupoId:S.gid, tipo:'auditor', visao:'auditor', id:id, texto:t}).then(achar); },
+        apagar:function(id){ return chamar('apagarFio',{grupoId:S.gid, tipo:'auditor', visao:'auditor', id:id}).then(achar); } });
+    }); }; });
 }
 
 /* ---------- resultado completo (a partir do dia seguinte) ---------- */
@@ -5096,7 +5203,7 @@ function desenharCentral(c, pg){
 var NOMES_CHAMADA={_abrir:'Abrir o app (página)', eu:'Entrar / atualizar dados', grupo:'Dados do grupo', meuAmigo:'Meu amigo', revelarAmigo:'Ver o amigo (com senha)',
   conversas:'Lista de conversas', mensagens:'Abrir conversa', enviarMensagem:'Enviar mensagem', editarMensagem:'Editar mensagem', apagarMensagem:'Apagar mensagem',
   liberarConversa:'Liberar conversa (senha)', mural:'Mural', publicarMural:'Publicar no mural', apagarMural:'Apagar do mural', fotos:'Fotos (miniaturas)', imagem:'Foto grande',
-  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', minhasIdeias:'Ideias para a minha lista (IA)', salvarPerfilPresente:'Salvar perfil para presentes', usoIA:'Central → IA', salvarSaldoIA:'Salvar saldo da IA', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
+  salvarDesejos:'Salvar sugestões', ideiasPresente:'Ideias de presente (IA)', minhasIdeias:'Ideias para a minha lista (IA)', salvarPerfilPresente:'Salvar perfil para presentes', usoIA:'Central → IA', salvarSaldoIA:'Salvar saldo da IA', compraInfo:'Compras', painelGeral:'Central', desempenho:'Desempenho', pacote:'Carregar dados do grupo', statusAvisos:'Situação dos avisos', recados:'Recados', recadosAuditor:'Fale com o Auditor', falarComAuditor:'Enviar ao auditor', conversasAuditor:'Mensagens ao auditor', responderComoAuditor:'Resposta do auditor', suporte:'Suporte', info:'Tela de entrada', entrar:'Entrar (senha)'};
 function nomeChamada(n){ return NOMES_CHAMADA[n] || n; }
 function seg(ms){ return ms==null? '—' : ms<1000? ms+' ms' : (ms/1000).toFixed(1).replace('.',',')+' s'; }
 function desenharDesempenho(box, zerar){
@@ -5378,7 +5485,7 @@ conectarPortal(function(){
   carregarFotosGuardadas();
   // ao abrir o app, começa sempre na aba Amigo; tocar num aviso abre direto onde está a novidade
   S.token=lsGet('flecha-token'); S.gid=lsGet('flecha-grupo'); S.aba='amigo'; S.subAdmin='';
-  if((P0.ir==='conversas' || P0.ir==='mural') && P0.g){ S.gid=P0.g; S.aba=P0.ir; if(P0.ir==='conversas' && P0.c) S.conv=P0.c; }
+  if(['conversas','mural','auditor','ajuda'].indexOf(P0.ir)>=0 && P0.g){ S.gid=P0.g; S.aba=P0.ir; if(P0.ir==='conversas' && P0.c) S.conv=P0.c; }
   if(P0.acao==='pedir') telaPedidoGrupo();
   else if(P0.acao && P0.t) telaLink({acao:P0.acao, t:P0.t});
   else if(S.token) iniciar();
