@@ -66,7 +66,7 @@ a{color:var(--brasa)}
 /* tablets e computadores: um pouco mais de área útil, mantendo uma coluna central */
 @media (min-width:900px){ .wrap{max-width:880px} .grade-part{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))} .modal{max-width:580px} }
 /* celular deitado: cabeçalho e abas mais baixos para sobrar espaço */
-@media (max-height:480px) and (orientation:landscape){ .topo .wrap{padding-block:4px} .topo .logo{width:36px;height:36px} .topo .wrap .marca-ca{display:none} .topo .wrap .sair-topo{transform:none} .abas button{padding:3px 2px;grid-auto-flow:column;gap:6px;align-items:center} main{padding-bottom:calc(56px + var(--sab))} }
+@media (max-height:480px) and (orientation:landscape){ .topo .wrap{padding-block:4px} .topo .logo{width:36px;height:36px} .topo .wrap .marca-ca{display:none} .topo .wrap .sair-topo{transform:none} .abas button{padding:3px 2px;grid-auto-flow:column;gap:6px;align-items:center} .abas button .emo{font-size:20px;height:26px;width:34px} main{padding-bottom:calc(56px + var(--sab))} }
 /* celulares bem estreitos */
 @media (max-width:360px){ .btn{padding:10px 14px} .faixa-info .val{font-size:17px} .topo .tit h1{font-size:17px} .abas.muitas button{font-size:9.5px;letter-spacing:-.02em} .abas.muitas .wrap{padding-left:2px;padding-right:2px} }
 .abas button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -110,7 +110,8 @@ textarea.inp{min-height:90px;resize:vertical}
 .topo .tit h1.quebra{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
 .topo .tit h1 .tit-t{display:inline-block;max-width:100%;vertical-align:top}
 .topo .tit h1:not(.quebra) .tit-t{max-width:none}
-.topo .app-nome{display:block;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--palha);line-height:1.2;margin-bottom:1px;white-space:nowrap}
+.topo .app-nome{display:flex;align-items:center;gap:5px;font-family:var(--f-titulo);font-size:14px;font-weight:400;color:var(--palha);line-height:1.05;margin-bottom:1px;white-space:nowrap}
+.topo .app-nome svg{width:16px;height:16px;flex:none}
 .topo .linha2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;opacity:.92;margin-top:2px}
 .auditor-tag{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--palha) 30%,transparent);color:#fff3d6;border:1px solid color-mix(in srgb,var(--palha) 60%,transparent);border-radius:999px;padding:1px 9px 1px 3px;font-weight:600}
 .auditor-tag .av{width:18px;height:18px}
@@ -145,6 +146,26 @@ main{padding-bottom:calc(90px + var(--sab))}
 .abas button{flex:1;background:none;border:0;display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:600;color:var(--tinta-2);cursor:pointer;position:relative;min-width:0}
 .abas button svg{width:22px;height:22px}
 .abas button[aria-current="true"]{color:var(--brasa)}
+/* ícones coloridos (emojis do sistema), inspirados no AlinhaMente (16/12/2026): emoji grande; a aba ativa ganha uma "pílula"
+   suave atrás do emoji e o rótulo na cor da marca; as outras ficam levemente esmaecidas */
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Segoe UI Symbol",sans-serif;font-style:normal;font-weight:400;line-height:1;display:inline-block;letter-spacing:0}
+.abas button .emo{font-size:26px;display:grid;place-items:center;width:min(50px,100%);height:32px;border-radius:999px;transition:background .15s,opacity .15s,transform .15s}
+.abas button:not([aria-current="true"]) .emo{opacity:.78;filter:saturate(.85)}
+.abas button[aria-current="true"] .emo{background:color-mix(in srgb,var(--brasa) 17%,transparent);opacity:1;transform:translateY(-1px)}
+.abas button[aria-current="true"] span:not(.emo){color:var(--brasa)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .abas button[aria-current="true"] .emo{background:color-mix(in srgb,var(--brasa) 26%,transparent)} }
+:root[data-theme="dark"] .abas button[aria-current="true"] .emo{background:color-mix(in srgb,var(--brasa) 26%,transparent)}
+@media (max-width:360px){ .topo #t-grupos > span:not(.emo){display:none} }
+/* telas estreitas: os emojis são mais largos que os ícones antigos; menos respiro para o nome do grupo caber (16/12/2026) */
+@media (max-width:389px){ .topo .wrap{gap:8px} .topo #t-grupos{padding-left:2px;padding-right:2px} }
+.topo .icobtn .emo{font-size:22px;display:block}
+.topo .rot-btn{display:grid;justify-items:center;gap:2px;flex:none;padding:6px 6px 4px}
+.topo .rot-btn > span:not(.emo){font-size:10.5px;font-weight:600;opacity:.85;line-height:1}
+.sub-abas button .emo{font-size:16px}
+h2 .emo{font-size:.95em;margin-right:6px;vertical-align:-.04em}
+.av.anon.av-emo{background:color-mix(in srgb,var(--palha) 22%,var(--cartao));font-size:22px}
+.av-emo .emo{font-size:inherit}
+.lista .item .av-emo + .txt .t1{font-weight:700}
 .sub-abas{position:sticky;top:64px;z-index:15;background:var(--fundo);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 16px 10px;margin:0 -16px;border-bottom:1px solid var(--linha)}
 .chips-p{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip-p{position:relative;font-weight:500}
@@ -205,6 +226,11 @@ main{padding-bottom:calc(90px + var(--sab))}
 .passo.ok .pt b{color:var(--tinta-2);font-weight:600}
 .passo .btn{flex:none}
 .aj-busca{position:relative}
+.sobre-app{background:var(--mata);color:var(--sobre-mata);border-color:transparent;margin-bottom:10px}
+.sobre-app .sobre-marca{display:flex;align-items:center;gap:12px}
+.sobre-app .sobre-marca svg{width:46px;height:46px;flex:none}
+.sobre-app .sobre-nome{font-family:var(--f-titulo);font-size:24px;line-height:1.1}
+.sobre-app .sobre-lema{font-size:13.5px;opacity:.85;margin-top:2px}
 .quem-ve{display:grid;gap:0;font-size:14px}
 .quem-ve>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;padding:9px 0;border-top:1px solid var(--linha)}
 .quem-ve>div:first-child{border-top:0}
@@ -220,6 +246,7 @@ main{padding-bottom:calc(90px + var(--sab))}
 .abas.muitas .wrap{padding-left:max(4px,var(--sal));padding-right:max(4px,var(--sar))}
 @media (max-width:380px){.abas.muitas button{font-size:10px}}
 .abas.muitas button svg{width:21px;height:21px}
+.abas.muitas button .emo{font-size:23px;height:30px}
 .abas .bolinha{position:absolute;top:4px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--brasa);border:2px solid var(--cartao)}
 
 /* ---------- avatar ---------- */
@@ -3224,7 +3251,10 @@ function verImagem(conversaId, m){
   });
 }
 function avatar(foto, nome, cls){ return foto? '<img class="av '+(cls||'')+'" '+imgAttrs(foto)+' alt="">' : '<span class="av '+(cls||'')+'">'+esc(iniciais(nome))+'</span>'; }
-function avatarIcone(ic, cls){ return '<span class="av anon '+(cls||'')+'">'+I[ic]+'</span>'; }
+/* emoji decorativo (o texto ao lado ou o aria-label diz a função) */
+function emo(e){ return '<span class="emo" aria-hidden="true">'+e+'</span>'; }
+var EMO={alvo:'🎯', balao:'💬', mural:'📌', pessoas:'👥', prancheta:'🔍', escudo:'🛡️', central:'🧭', eu:'🙂', ajuda:'💡', presente:'🎁', mascara:'🎭', grupos:'🏠', sair:'🚪'};
+function avatarIcone(ic, cls){ return EMO[ic]? '<span class="av anon av-emo '+(cls||'')+'">'+emo(EMO[ic])+'</span>' : '<span class="av anon '+(cls||'')+'">'+I[ic]+'</span>'; }
 function moeda(v){ v=String(v||'').trim(); if(!v) return 'a definir'; return 'R$ '+v.replace(/^R\$\s*/,''); }
 
 /* ---------- chamada ao servidor ---------- */
@@ -3573,7 +3603,7 @@ function textoPendencias(pd){
 function telaGrupos(){
   pararAtualizacao();
   var eu=S.eu, meus=eu.grupos.filter(function(g){ return g.membro; });
-  app.innerHTML='<header class="topo"><div class="wrap"><div class="logo">'+marca('#f3ead2')+'</div><div class="tit"><h1>Flecha Secreta</h1><div class="linha2">Olá, '+esc(eu.nome)+(eu.superadmin?' · administrador geral':'')+'</div></div>'+simboloCA()+'<button class="icobtn" id="g-perfil" aria-label="Meu perfil">'+I.eu+'</button><button class="icobtn sair-topo" id="g-sair" aria-label="Sair da conta">'+I.sair+'<span>Sair</span></button></div></header>'+
+  app.innerHTML='<header class="topo"><div class="wrap"><div class="logo">'+marca('#f3ead2')+'</div><div class="tit"><h1>Flecha Secreta</h1><div class="linha2">Olá, '+esc(eu.nome)+(eu.superadmin?' · administrador geral':'')+'</div></div>'+simboloCA()+'<button class="icobtn rot-btn" id="g-perfil" aria-label="Meu perfil">'+emo('🙂')+'<span>Perfil</span></button><button class="icobtn sair-topo" id="g-sair" aria-label="Sair da conta">'+emo('🚪')+'<span>Sair</span></button></div></header>'+
   '<main class="wrap">'+(eu.pendencias && eu.pendencias.total? '<div class="faixa aviso-f" style="margin-top:16px"><div><b>Aguardando você:</b> '+esc(textoPendencias(eu.pendencias))+'. Veja abaixo ou, dentro de um grupo, na aba <b>Central</b>.</div></div>':'')+'<div class="secao"><h2>Meus grupos</h2><div class="lista">'+
     (meus.length? meus.map(function(g){ return '<button class="item" data-g="'+esc(g.id)+'">'+(g.logo?'<img class="av" '+imgAttrs(g.logo)+' alt="">':'<span class="av anon">'+marca('#f3ead2',false)+'</span>')+'<div class="txt"><div class="t1">'+esc(g.nome)+(g.admin?' <span class="chip ouro">admin</span>':'')+'</div><div class="t2">'+g.participantes+' participantes · revelação '+dataBR(g.dataRevelacao)+'</div></div></button>'; }).join('') : '<div class="item">Você ainda não participa de nenhum grupo.</div>')+
   '</div></div>'+(eu.superadmin? '<div id="painel-geral">'+carregando()+'</div>' : '')+'</main>';
@@ -3679,11 +3709,11 @@ function desenharCabecalho(){
   var g=S.g, t=$('#topo'); if(!t) return;
   var multi = S.eu && (S.eu.grupos.length>1 || S.eu.superadmin);
   var pend = S.eu && S.eu.pendencias && S.eu.pendencias.total;
-  t.innerHTML='<div class="wrap">'+(multi?'<button class="icobtn" id="t-grupos" aria-label="Meus grupos'+(pend?' (há pendências)':'')+'" style="position:relative">'+I.grupos+(pend?'<i class="bolinha" style="position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--palha);border:2px solid var(--mata)"></i>':'')+'</button>':'')+
+  t.innerHTML='<div class="wrap">'+(multi?'<button class="icobtn rot-btn" id="t-grupos" aria-label="Meus grupos'+(pend?' (há pendências)':'')+'" style="position:relative">'+emo('🏠')+'<span>Grupos</span>'+(pend?'<i class="bolinha" style="position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--palha);border:2px solid var(--mata)"></i>':'')+'</button>':'')+
     '<div class="logo">'+(g.logo?'<img '+imgAttrs(g.logo)+' alt="Logo do grupo">':marca('#f3ead2'))+'</div>'+
-    '<div class="tit"><span class="app-nome" id="t-app">Flecha Secreta</span><h1><span class="tit-t">'+esc(g.nome)+'</span></h1><div class="linha2">'+
+    '<div class="tit"><span class="app-nome" id="t-app">'+marca('#f3ead2')+'<span>Flecha Secreta</span></span><h1><span class="tit-t">'+esc(g.nome)+'</span></h1><div class="linha2">'+
       '<span>'+g.participantes.length+' participantes</span>'+(g.suporte?'<span class="auditor-tag" style="padding:1px 9px">modo suporte</span>':'')+'</div></div>'+
-    simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+I.sair+'<span>Sair</span></button></div>';
+    simboloCA()+'<button class="icobtn sair-topo" id="t-sair" aria-label="Sair da conta" title="Sair">'+emo('🚪')+'<span>Sair</span></button></div>';
   var b=$('#t-grupos'); if(b) b.onclick=function(){ S.gid=null; lsSet('flecha-grupo',null); telaGrupos(); };
   $('#t-sair').onclick=pedirSaida;
   ajustarTitulos();
@@ -3721,7 +3751,7 @@ function desenharAbas(){
   var g=S.g;
   var vis=ABAS.filter(function(a){ return !a.se || a.se(g); });
   var nav=$('#abas').parentNode; if(nav) nav.classList.toggle('muitas', vis.length>=7);
-  $('#abas').innerHTML=vis.map(function(a){ return '<button data-aba="'+a.id+'" aria-current="'+(S.aba===a.id)+'">'+I[a.ic]+'<span>'+(vis.length>=6&&a.curto?a.curto:a.rot)+'</span>'+(a.id==='conversas'?'<i class="bolinha" id="bol-conv" hidden></i>':'')+(a.id==='central'?'<i class="bolinha" id="bol-central"'+(S.eu&&S.eu.pendencias&&S.eu.pendencias.total?'':' hidden')+'></i>':'')+'</button>'; }).join('');
+  $('#abas').innerHTML=vis.map(function(a){ return '<button data-aba="'+a.id+'" aria-current="'+(S.aba===a.id)+'">'+emo(EMO[a.ic])+'<span>'+(vis.length>=6&&a.curto?a.curto:a.rot)+'</span>'+(a.id==='conversas'?'<i class="bolinha" id="bol-conv" hidden></i>':'')+(a.id==='central'?'<i class="bolinha" id="bol-central"'+(S.eu&&S.eu.pendencias&&S.eu.pendencias.total?'':' hidden')+'></i>':'')+'</button>'; }).join('');
   $$('#abas [data-aba]').forEach(function(b){ b.onclick=function(){ S.conv=null; mostrarAba(b.dataset.aba); }; });
 }
 function mostrarAba(id){
@@ -4259,7 +4289,7 @@ function irPara(alvo){
 }
 function abaAjuda(c){
   var g=S.g, eu=S.eu||{}, membro=g.souMembro && !g.suporte;
-  function bloco(ic, tit, corpo, extra){ return '<details'+(extra||'')+'><summary>'+(I[ic]||ic||'')+esc(tit)+'</summary><div class="corpo">'+corpo+'</div></details>'; }
+  function bloco(ic, tit, corpo, extra){ return '<details'+(extra||'')+'><summary>'+(EMO[ic]? emo(EMO[ic])+' ' : /^[a-z]+$/.test(ic||'')? (I[ic]||'') : emo(String(ic||'').trim())+' ')+esc(tit)+'</summary><div class="corpo">'+corpo+'</div></details>'; }
   function lst(itens){ return '<ul>'+itens.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>'; }
   function passos(itens){ return '<ol>'+itens.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol>'; }
   function ir(alvo, txt){ return '<button type="button" class="btn sec peq ir" data-ir="'+alvo+'">'+txt+'</button>'; }
@@ -4362,13 +4392,13 @@ function abaAjuda(c){
         '<b>🔒 Privacidade:</b> a proteção do amigo secreto pela senha'+((g.compraAtiva&&g.compraOptOut)||(g.abracoAtivo&&g.abracoOptOut)?' e as opções de ficar de fora da compra de escolha ou do Abraço Garantido':'')+'.',
         'Uma bolinha vermelha na sub-aba indica que falta algo ali.'
       ]))+
-      bloco('ajuda','O que é o “círculo único”?', '<div>A tira B, B tira C, C tira D… e o último tira A. Na revelação, quem foi tirado é o próximo a revelar, e a roda só fecha na última pessoa. Se fechar antes, alguém trocou de amigo secreto, e o Auditor descobre! 😉 Por isso não dá para trocar de amigo depois do sorteio.</div>')
+      bloco('🔄','O que é o “círculo único”?', '<div>A tira B, B tira C, C tira D… e o último tira A. Na revelação, quem foi tirado é o próximo a revelar, e a roda só fecha na última pessoa. Se fechar antes, alguém trocou de amigo secreto, e o Auditor descobre! 😉 Por isso não dá para trocar de amigo depois do sorteio.</div>')
     );
   }
 
   /* 6. papéis */
   if(g.souAuditor) h+=secao('aj-auditor','Para você, Auditor',
-    bloco('prancheta','Aba Auditor', lst([
+    bloco('🔍','Aba Auditor', lst([
       'Antes da revelação, imprima a <b>Folha do Auditor</b> (A4). Ela traz uma linha para cada participante.',
       'Na revelação, anote na ordem quem revela e quem cada um tirou. O próximo a revelar é sempre o amigo secreto do anterior.',
       'Se o círculo voltar ao primeiro antes da última linha, alguém trocou de amigo secreto: houve trapaça! 😈',
@@ -4377,30 +4407,30 @@ function abaAjuda(c){
       'No dia seguinte à revelação, a aba mostra o <b>resultado oficial completo</b>'+(g.compraAtiva?' e o resumo das compras de escolha (quantidade e total arrecadado)':'')+'.'
     ]), ' class="papel-ajuda"'));
   if(g.souAdmin) h+=secao('aj-admin','Para você, administrador',
-    bloco('escudo','Participantes e convites', lst([
+    bloco('👥','Participantes e convites', lst([
       'A aba <b>Admin</b> é dividida em seções no topo: <b>Resumo</b>, <b>Participantes</b>, <b>Mensagens</b>, <b>Compra de escolha</b> e <b>Dados do grupo</b>.',
       'Em Participantes, use a busca e o filtro <b>Não confirmaram</b>, e toque na pessoa para ver as opções.',
       '<b>Incluir participantes:</b> um por vez ou colando uma lista (nome; e-mail; telefone). Cada pessoa recebe um convite para confirmar e criar a senha.',
       '<b>Enviar convites pendentes:</b> reenvia o convite só para quem ainda não confirmou.',
       '<b>Opções</b> de cada pessoa: editar nome e celular, trocar o e-mail (com confirmação), reenviar convite ou e-mail do sorteio, tornar administrador e remover.'
     ]), ' class="papel-ajuda"')+
-    bloco('escudo','Sorteio e resultado', lst([
+    bloco('🎲','Sorteio e resultado', lst([
       'O sorteio forma um único círculo: ninguém tira a si mesmo e o círculo só fecha no fim. Cada pessoa recebe o resultado por e-mail.',
       'Você <b>nunca vê quem tirou quem</b>: só se o e-mail foi enviado e se a pessoa confirmou o recebimento. Use <b>Verificar e-mails devolvidos</b> para achar endereços com problema.',
       'Até a véspera da revelação é possível refazer o sorteio, incluir ou remover pessoas (isso refaz o sorteio). A partir do dia da revelação, nada disso é mais possível.',
       'A lista completa abre no dia seguinte à revelação.'
     ]), ' class="papel-ajuda"')+
-    bloco('escudo','Dados do grupo e compra de escolha', lst([
+    bloco('📝','Dados do grupo e compra de escolha', lst([
       'Em <b>Dados do grupo</b>: nome, foto ou logo, valor mínimo, data e horário, local e endereço, auditor e se os participantes podem informar o celular.',
       '<b>Compra de escolha:</b> ative só se o grupo concordar. Defina valor, limite e dados do PIX. O administrador geral confirma os pagamentos, e ninguém vê quem cada comprador escolheu. Você pode permitir que os participantes fiquem de fora pelo Perfil.',
       '<b>Abraço Garantido:</b> na mesma seção, ative para permitir que alguém pague para escolher um par de outras duas pessoas. Tem valor e limite próprios e usa o mesmo PIX. Você pode permitir que os participantes fiquem de fora pelo Perfil.',
       'Depois da revelação, crie a <b>edição do próximo ano</b> com os mesmos participantes.'
     ]), ' class="papel-ajuda"')+
-    bloco('escudo','Mensagens', lst([
+    bloco('✉️','Mensagens', lst([
       '<b>Mensagens dos participantes:</b> o que os participantes escrevem em “Fale com os administradores” (no fim da Ajuda) chega em Admin → Mensagens, por e-mail e nas notificações. Toque numa mensagem para responder, editar (até 10 minutos) ou apagar.',
       '<b>Falar com o administrador geral:</b> para dúvidas, problemas ou sugestões sobre o próprio aplicativo.'
     ]), ' class="papel-ajuda"')+
-    (g.souMestre? bloco('central','Aba Central (administrador geral)', lst([
+    (g.souMestre? bloco('🧭','Aba Central (administrador geral)', lst([
       '<b>Pendências:</b> tudo o que espera por você, em todos os grupos. Toque num item para ir direto ao lugar certo.',
       '<b>Compras:</b> confira o PIX no banco e libere, recuse ou registre a devolução dos pedidos de compra de escolha e de Abraço Garantido de todos os grupos.',
       '<b>Suporte:</b> as conversas com os administradores dos grupos.',
@@ -4408,6 +4438,22 @@ function abaAjuda(c){
       '<b>Notificações:</b> mande um aviso de teste para alguém e veja quais aparelhos dessa pessoa estão cadastrados.',
       '<b>Desempenho:</b> o tempo de resposta de cada chamada do servidor.'
     ]), ' class="papel-ajuda"') : ''));
+
+  /* 6b. sobre o app (05/12/2026) */
+  h+=secao('aj-sobre','ℹ️ Sobre o Flecha Secreta',
+    '<div class="cartao sobre-app"><div class="sobre-marca">'+marca('#f3ead2')+'<div><div class="sobre-nome">Flecha Secreta</div><div class="sobre-lema">o amigo secreto da sua turma</div></div></div></div>'+
+    bloco('🏹 ','O que é o Flecha Secreta', '<div>Um aplicativo para organizar o amigo secreto do começo ao fim: convites, sorteio, listas de presentes, conversas (com ou sem o seu nome), mural, avisos no celular e a revelação, com a ajuda do Auditor.</div>'+
+      '<div>O amigo secreto é muito mais do que o dia da troca de presentes: é uma temporada de carinho, pistas e boas risadas. O app é o ponto de encontro da turma até lá.</div>')+
+    bloco('🌱 ','Como nasceu', '<div>O Flecha Secreta nasceu para o amigo secreto da <b>Família Fontoura Soares</b>. Foi idealizado pelo <b>Aloísio</b>, que é o administrador geral, e desenvolvido com a ajuda do Claude, a inteligência artificial da Anthropic. Hoje qualquer turma pode pedir o seu grupo na tela de entrada.</div>'+
+      '<div>Desenvolvido por <b>CA Arquitetura e Engenharia</b>.</div>')+
+    bloco('🔒 ','Sigilo e segurança', lst([
+      'O sorteio é em <b>círculo único</b> e ninguém vê quem tirou quem: nem os administradores, nem o administrador geral. A lista completa só abre no dia seguinte à revelação.',
+      'O sorteio, as conversas, o mural e as mensagens ao Auditor ficam <b>cifrados</b> (embaralhados) no servidor.',
+      'As fotos das mensagens perdem a localização e os dados da câmera antes de serem enviadas, e ficam guardadas cifradas.',
+      'Seu amigo secreto pode ficar protegido pela sua senha, para quem pegar o seu celular não descobrir.',
+      'As ideias de presente com IA nunca levam nomes, e-mails, fotos nem alergias.'
+    ]))+
+    bloco('📲 ','Onde funciona', '<div>No navegador de qualquer celular ou computador, em <b>flechasecreta.github.io</b>. Para receber os avisos, coloque o Flecha Secreta na tela de início (veja “Como coloco o Flecha Secreta na tela de início?”, mais acima).</div>'));
 
   /* 7. não resolveu? */
   if(membro && !g.souAdmin) h+='<div class="aj-fim"><h2 style="font-size:19px;margin-top:8px">💬 Não resolveu? Fale com os administradores</h2><div class="cartao pilha" id="aj-recados">'+carregando()+'</div></div>';
@@ -4677,20 +4723,20 @@ function telaPerfil(c){
   if(semGrupo){ app.innerHTML='<header class="topo"><div class="wrap"><button class="icobtn" id="pf-v" aria-label="Voltar">'+I.voltar+'</button><div class="tit"><h1>Meu perfil</h1></div></div></header><main class="wrap" id="conteudo"></main>'; c=$('#conteudo'); $('#pf-v').onclick=telaGrupos; }
   var eu=S.eu, foto=eu.foto;
   /* sub-abas (26/11/2026): Eu · Presentes · Avisos · Privacidade; a última aberta fica lembrada em S.subPerfil */
-  var subs=[{id:'eu',t:'👤 Eu'},{id:'presentes',t:'🎁 Presentes',ponto:!temPerfilPresente(eu.perfilPresente)},{id:'avisos',t:'🔔 Avisos',ponto:!avisosAtivos()},{id:'privacidade',t:'🔒 Privacidade'}];
+  var subs=[{id:'eu',em:'🙂',t:'Eu'},{id:'presentes',em:'🎁',t:'Presentes',ponto:!temPerfilPresente(eu.perfilPresente)},{id:'avisos',em:'🔔',t:'Avisos',ponto:!avisosAtivos()},{id:'privacidade',em:'🔒',t:'Privacidade'}];
   var sub=subs.some(function(x){ return x.id===S.subPerfil; })? S.subPerfil : 'eu';
   function bloco(id, html){ return '<div data-sub="'+id+'"'+(id===sub?'':' hidden')+'>'+html+'</div>'; }
-  c.innerHTML='<nav class="sub-abas" id="ad-nav" aria-label="Seções do perfil">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+x.t+(x.ponto?'<span class="ponto" title="Falta preencher"></span>':'')+'</button>'; }).join('')+'</nav>'+
-    '<div data-sub="eu"'+(sub==='eu'?'':' hidden')+'><div class="secao"><h2>Meu perfil</h2><div class="cartao pilha">'+
+  c.innerHTML='<nav class="sub-abas" id="ad-nav" aria-label="Seções do perfil">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+emo(x.em)+x.t+(x.ponto?'<span class="ponto" title="Falta preencher"></span>':'')+'</button>'; }).join('')+'</nav>'+
+    '<div data-sub="eu"'+(sub==='eu'?'':' hidden')+'><div class="secao"><h2>'+emo('📷')+'Meu perfil</h2><div class="cartao pilha">'+
     '<div class="revelado"><span id="pf-av">'+avatar(foto,eu.nome,'g')+'</span><div class="pilha" style="gap:6px"><label class="btn sec peq" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" id="pf-foto" hidden></label>'+(foto?'<button class="link" id="pf-sem">Remover foto</button>':'')+'<span class="muted" style="font-size:12.5px">A foto ajuda a família a identificar você.</span></div></div>'+
     '<div class="grade2"><label class="campo">Nome<input class="inp" id="pf-nome" value="'+esc(eu.nome)+'"></label>'+(eu.telefoneLiberado? '<label class="campo">Celular<input class="inp" id="pf-tel" inputmode="tel" maxlength="15" value="'+esc(eu.telefone||'')+'" placeholder="(99) 99999-9999"></label>' : (eu.telefone? '<div class="campo" style="font-size:13px;font-weight:600;color:var(--tinta-2)">Celular<div class="inp" style="color:var(--tinta-2)">'+esc(eu.telefone)+'</div></div>' : ''))+'</div>'+
     '<div class="muted" style="font-size:13px">O celular fica visível apenas para os administradores.</div>'+
     '<button class="btn" id="pf-ok">Salvar perfil</button></div></div>'+
-    '<div class="secao"><h2>E-mail de acesso</h2><div class="cartao pilha" id="pf-email"></div></div>'+
-    '<div class="secao"><h2>Trocar senha</h2><form class="cartao pilha" id="pf-s">'+campoUsuario(S.eu.email)+'<label class="campo">Senha atual<input class="inp" type="password" id="pf-a" autocomplete="current-password"></label><div class="grade2"><label class="campo">Nova senha<input class="inp" type="password" id="pf-n" autocomplete="new-password"></label><label class="campo">Repita a nova senha<input class="inp" type="password" id="pf-n2" autocomplete="new-password"></label></div><div class="muted" style="font-size:13px">Não lembra a senha atual? Saia da conta e, na tela de entrada, toque em <b>Esqueci minha senha</b>.</div><div class="faixa erro" id="pf-se" hidden></div><button class="btn sec">Trocar senha</button></form></div>'+
+    '<div class="secao"><h2>'+emo('✉️')+'E-mail de acesso</h2><div class="cartao pilha" id="pf-email"></div></div>'+
+    '<div class="secao"><h2>'+emo('🔑')+'Trocar senha</h2><form class="cartao pilha" id="pf-s">'+campoUsuario(S.eu.email)+'<label class="campo">Senha atual<input class="inp" type="password" id="pf-a" autocomplete="current-password"></label><div class="grade2"><label class="campo">Nova senha<input class="inp" type="password" id="pf-n" autocomplete="new-password"></label><label class="campo">Repita a nova senha<input class="inp" type="password" id="pf-n2" autocomplete="new-password"></label></div><div class="muted" style="font-size:13px">Não lembra a senha atual? Saia da conta e, na tela de entrada, toque em <b>Esqueci minha senha</b>.</div><div class="faixa erro" id="pf-se" hidden></div><button class="btn sec">Trocar senha</button></form></div>'+
     '<div class="secao"><button class="btn sec larga" id="pf-sair">Sair desta conta</button><div class="muted" style="font-size:12.5px;text-align:center">Flecha Secreta · o amigo secreto da sua turma</div></div></div>'+
     bloco('presentes', secaoPerfilPresente(eu.perfilPresente || {}))+
-    bloco('avisos', '<div class="secao"><h2>Notificações no celular</h2><div class="cartao pilha" id="pf-avisos"></div></div>'+
+    bloco('avisos', '<div class="secao"><h2>'+emo('🔔')+'Notificações no celular</h2><div class="cartao pilha" id="pf-avisos"></div></div>'+
       '<div class="secao"><details class="cartao dica-avisos" id="pf-dica-av"><summary><b>Ativei, mas os avisos não aparecem?</b></summary><div class="pilha" style="gap:8px;margin-top:10px;font-size:14px">'+
         '<div>1. Toque em <b>Enviar teste</b>, logo acima. Se o teste chegar, está tudo certo.</div>'+
         '<div>2. <b>iPhone com Foco</b> (Trabalho, Dormir, Não Perturbe…): o Foco segura os avisos. Vá em <b>Ajustes → Foco</b>, toque no Foco que você usa → <b>Apps</b> → <b>Adicionar</b> → <b>Flecha Secreta</b>. Repita em cada Foco.</div>'+
@@ -4698,11 +4744,11 @@ function telaPerfil(c){
         '<div>4. <b>Android</b>: em <b>Configurações → Apps</b>, abra o Chrome (ou o Flecha Secreta), confira se as <b>Notificações</b> estão ligadas e, em <b>Bateria</b>, escolha <b>Sem restrições</b>.</div>'+
         '<div>5. Abra sempre o Flecha Secreta pelo <b>ícone na tela de início</b>, e não pelo navegador.</div></div></details></div>')+
     '<div data-sub="privacidade"'+(sub==='privacidade'?'':' hidden')+'>'+
-    '<div class="secao"><h2>Proteger meu amigo secreto</h2><div class="cartao pilha"><label class="cp-liga"><input type="checkbox" id="pf-prot" '+(S.eu.protegeAmigo?'checked':'')+'> <span>Pedir minha senha para ver o amigo secreto</span></label><div class="muted" style="font-size:13px">Esta proteção já vem ligada para todos: o nome de quem você tirou e a conversa <b>Meu amigo secreto</b> só aparecem depois da senha que você usa para entrar no app (a lista de conversas e os avisos também não mostram o que ele escreveu). Assim, quem pegar o seu celular não descobre o seu amigo secreto. Para desligar, também é preciso a senha.</div></div></div>'+
+    '<div class="secao"><h2>'+emo('🔒')+'Proteger meu amigo secreto</h2><div class="cartao pilha"><label class="cp-liga"><input type="checkbox" id="pf-prot" '+(S.eu.protegeAmigo?'checked':'')+'> <span>Pedir minha senha para ver o amigo secreto</span></label><div class="muted" style="font-size:13px">Esta proteção já vem ligada para todos: o nome de quem você tirou e a conversa <b>Meu amigo secreto</b> só aparecem depois da senha que você usa para entrar no app (a lista de conversas e os avisos também não mostram o que ele escreveu). Assim, quem pegar o seu celular não descobre o seu amigo secreto. Para desligar, também é preciso a senha.</div></div></div>'+
     (function(){ var g=S.g; if(!g || !g.souMembro || semGrupo) return '';
       var opE = g.compraAtiva && g.compraOptOut, opA = g.abracoAtivo && g.abracoOptOut; if(!opE && !opA) return '';
       var lin=function(id, marcado, txt, exp){ return '<label style="display:flex;gap:10px;align-items:flex-start;font-weight:600"><input type="checkbox" id="'+id+'" '+(marcado?'checked':'')+' style="width:20px;height:20px;flex:none;margin-top:2px"> '+txt+'</label><div class="muted" style="font-size:13px;margin-top:-4px">'+exp+'</div>'; };
-      return '<div class="secao"><h2>'+(opE&&opA?'Compra de escolha e Abraço Garantido':opE?'Compra de escolha':'Abraço Garantido')+'</h2><div class="cartao pilha">'+
+      return '<div class="secao"><h2>'+emo(opE&&opA?'🎯🤗':opE?'🎯':'🤗')+(opE&&opA?'Compra de escolha e Abraço Garantido':opE?'Compra de escolha':'Abraço Garantido')+'</h2><div class="cartao pilha">'+
         (opE? lin('pf-semesc', g.semEscolha, 'Não quero ser escolhido(a) na compra de escolha', 'Na compra de escolha, alguém paga para escolher quem vai tirar. Se marcar, ninguém poderá escolher você; você continua no sorteio normal.') : '')+
         (opA? lin('pf-semab', g.semAbraco, 'Não quero ser incluído(a) em um Abraço Garantido', 'No Abraço Garantido, alguém paga para escolher quem vai tirar quem. Se marcar, ninguém poderá incluir você em um par.') : '')+
         '<div class="muted" style="font-size:12.5px">Só você vê '+(opE&&opA?'estas opções':'esta opção')+'. Ninguém fica sabendo quem marcou, e vale para os próximos pedidos.</div></div></div>'; })()+
@@ -5019,11 +5065,11 @@ function desenharAdmin(c){
   var libera = g.dataRevelacao? dataBR(somaDia(g.dataRevelacao,1)) : 'o dia seguinte à revelação';
   var pdg = S.eu && S.eu.pendencias;
   var temCompra = !!blocoCompraAdmin(g);
-  var subs=[{id:'resumo',t:'Resumo'},{id:'participantes',t:'Participantes'}].concat(g.suporte?[]:[{id:'mensagens',t:'Mensagens'}]).concat(temCompra?[{id:'compra',t:'Compras'}]:[]).concat([{id:'grupo',t:'Dados do grupo'}]);
+  var subs=[{id:'resumo',em:'📊',t:'Resumo'},{id:'participantes',em:'👥',t:'Participantes'}].concat(g.suporte?[]:[{id:'mensagens',em:'✉️',t:'Mensagens'}]).concat(temCompra?[{id:'compra',em:'🛒',t:'Compras'}]:[]).concat([{id:'grupo',em:'📝',t:'Dados do grupo'}]);
   var sub=S.subAdmin && subs.some(function(x){ return x.id===S.subAdmin; })? S.subAdmin : 'resumo';
   function aba(id){ return id===sub? '' : ' hidden'; }
   c.innerHTML=
-  '<nav class="sub-abas" id="ad-nav" aria-label="Seções da administração">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+esc(x.t)+(x.id==='participantes'?' <span class="cont">'+ps.length+'</span>':'')+(x.id==='mensagens'?' <span class="cont alerta" id="ad-nav-msg" hidden></span>':'')+'</button>'; }).join('')+'</nav>'+
+  '<nav class="sub-abas" id="ad-nav" aria-label="Seções da administração">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+emo(x.em)+esc(x.t)+(x.id==='participantes'?' <span class="cont">'+ps.length+'</span>':'')+(x.id==='mensagens'?' <span class="cont alerta" id="ad-nav-msg" hidden></span>':'')+'</button>'; }).join('')+'</nav>'+
   '<div data-sub="resumo"'+aba('resumo')+'>'+
   '<div class="secao"><h2>Situação</h2><div class="estado">'+
     '<div><div class="rotulo">Participantes</div><div class="n">'+ps.length+'</div></div>'+
@@ -5034,7 +5080,7 @@ function desenharAdmin(c){
   (fic? '<div class="faixa aviso-f"><div><b>'+fic+' participante(s) com e-mail fictício.</b> Toque em “Editar” e coloque o e-mail verdadeiro; depois envie o convite. O sorteio só é liberado quando todos tiverem e-mail real.</div></div>':'')+
   '</div>'+
 
-  '<div class="secao"><h2>Sorteio</h2><div class="cartao pilha">'+
+  '<div class="secao"><h2>'+emo('🎲')+'Sorteio</h2><div class="cartao pilha">'+
     (g.sorteado?
       '<div>Sorteio realizado em <b>'+quando(g.sorteioEm)+'</b>. Cada participante recebeu o nome do seu amigo secreto por e-mail. Você, como administrador, vê apenas se o e-mail foi enviado e se a pessoa confirmou o recebimento.</div><div class="linha-acoes"><button class="btn sec" id="ad-dev">Verificar e-mails devolvidos</button>'+(g.sorteioTravado? '' : '<button class="btn sec" id="ad-refazer">Refazer sorteio</button>')+'</div>'+(g.sorteioTravado? '<div class="muted" style="font-size:13px">A data de revelação chegou: o sorteio não pode mais ser refeito, nem é possível incluir ou remover participantes.</div>' : '')
       : '<div>O sorteio forma <b>um único círculo</b>: A tira B, B tira C… e o último tira A. Ninguém tira a si mesmo e o círculo só fecha no final. Cada participante recebe o resultado por e-mail.</div><button class="btn" id="ad-sortear" '+(ps.length<3?'disabled':'')+'>'+marca('#fff',false).replace('<svg','<svg style="width:20px;height:20px"')+'Realizar sorteio</button>')+
@@ -5152,22 +5198,22 @@ function desenharCentral(c, pg){
     .sort(function(a,b){ return ((b.comprasPedido+b.devolucoes)-(a.comprasPedido+a.devolucoes)) || (a.id===S.gid?-1:b.id===S.gid?1:0); });
   var gsSup=pg.grupos.filter(function(x){ return x.suporte; }).sort(function(a,b){ return (b.suporte.pendente-a.suporte.pendente) || (b.suporte.em>a.suporte.em?1:-1); });
   function cont(n, alerta){ return n? ' <span class="cont'+(alerta?' alerta':'')+'">'+n+'</span>' : ''; }
-  var subs=[{id:'resumo',t:'Pendências',n:pd.total},{id:'compras',t:'Compras',n:pd.compras+pd.devolucoes},{id:'suporte',t:'Suporte',n:pd.suporte},{id:'grupos',t:'Grupos',n:pd.pedidosGrupo},{id:'notificacoes',t:'Notificações'},{id:'ia',t:'🤖 IA'},{id:'desempenho',t:'Desempenho'}];
+  var subs=[{id:'resumo',em:'🔔',t:'Pendências',n:pd.total},{id:'compras',em:'💰',t:'Compras',n:pd.compras+pd.devolucoes},{id:'suporte',em:'🤝',t:'Suporte',n:pd.suporte},{id:'grupos',em:'🗂️',t:'Grupos',n:pd.pedidosGrupo},{id:'notificacoes',em:'📲',t:'Notificações'},{id:'ia',em:'🤖',t:'IA'},{id:'desempenho',em:'⏱️',t:'Desempenho'}];
   var sub=S.subCentral && subs.some(function(x){ return x.id===S.subCentral; })? S.subCentral : 'resumo';
   function aba(id){ return id===sub? '' : ' hidden'; }
   // itens de pendência, cada um leva à sub-aba certa
   var itens=[];
   pg.grupos.forEach(function(x){
-    if(x.comprasPedido) itens.push({ir:'compras', ic:I.presente, t:x.nome, s:x.comprasPedido+' pedido(s) de compra para conferir o PIX'});
-    if(x.devolucoes) itens.push({ir:'compras', ic:I.presente, t:x.nome, s:x.devolucoes+' devolução(ões) para registrar'});
-    if(x.suporte && x.suporte.pendente) itens.push({ir:'suporte', ic:I.balao, t:x.nome, s:'Mensagem de suporte aguardando resposta: “'+x.suporte.ultima+'”'});
+    if(x.comprasPedido) itens.push({ir:'compras', ic:'🛒', t:x.nome, s:x.comprasPedido+' pedido(s) de compra para conferir o PIX'});
+    if(x.devolucoes) itens.push({ir:'compras', ic:'💸', t:x.nome, s:x.devolucoes+' devolução(ões) para registrar'});
+    if(x.suporte && x.suporte.pendente) itens.push({ir:'suporte', ic:'🤝', t:x.nome, s:'Mensagem de suporte aguardando resposta: “'+x.suporte.ultima+'”'});
   });
-  if(pg.pedidos.length) itens.push({ir:'grupos', ic:I.pessoas, t:'Novos grupos', s:pg.pedidos.length+' pedido(s) para aprovar ou recusar'});
+  if(pg.pedidos.length) itens.push({ir:'grupos', ic:'🗂️', t:'Novos grupos', s:pg.pedidos.length+' pedido(s) para aprovar ou recusar'});
   var ps=(g.participantes||[]).filter(function(p){ return p.confirmado; });
   c.innerHTML=
-  '<nav class="sub-abas" id="ad-nav" aria-label="Seções da Central">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+esc(x.t)+cont(x.n, true)+'</button>'; }).join('')+'</nav>'+
+  '<nav class="sub-abas" id="ad-nav" aria-label="Seções da Central">'+subs.map(function(x){ return '<button type="button" data-sub-ir="'+x.id+'" aria-current="'+(x.id===sub)+'">'+emo(x.em)+esc(x.t)+cont(x.n, true)+'</button>'; }).join('')+'</nav>'+
   '<div data-sub="resumo"'+aba('resumo')+'><div class="secao"><h2>Central do administrador geral</h2>'+
-    (itens.length? '<div class="faixa aviso-f" style="margin-bottom:10px"><div><b>Aguardando você:</b> '+esc(textoPendencias(pd))+'.</div></div><div class="lista">'+itens.map(function(x){ return '<button class="item" data-ir-sub="'+x.ir+'"><span class="av anon">'+x.ic+'</span><div class="txt"><div class="t1">'+esc(x.t)+'</div><div class="t2" style="white-space:normal">'+esc(x.s)+'</div></div><span class="seta" aria-hidden="true">›</span></button>'; }).join('')+'</div>'
+    (itens.length? '<div class="faixa aviso-f" style="margin-bottom:10px"><div><b>Aguardando você:</b> '+esc(textoPendencias(pd))+'.</div></div><div class="lista">'+itens.map(function(x){ return '<button class="item" data-ir-sub="'+x.ir+'"><span class="av anon av-emo">'+emo(x.ic)+'</span><div class="txt"><div class="t1">'+esc(x.t)+'</div><div class="t2" style="white-space:normal">'+esc(x.s)+'</div></div><span class="seta" aria-hidden="true">›</span></button>'; }).join('')+'</div>'
       : '<div class="cartao pilha"><div class="chip ok" style="justify-self:start">tudo em dia</div><div>Nenhuma pendência no momento. Quando chegar um pedido de compra, uma mensagem de suporte ou um pedido de novo grupo, ele aparece aqui e você recebe um aviso.</div></div>')+
     '<div class="estado" style="margin-top:14px;grid-template-columns:repeat(3,minmax(0,1fr))"><div><div class="rotulo">Grupos</div><div class="n">'+pg.grupos.length+'</div></div><div><div class="rotulo">Sorteados</div><div class="n">'+pg.grupos.filter(function(x){ return x.sorteado; }).length+'</div></div><div><div class="rotulo">Pessoas</div><div class="n">'+pg.grupos.reduce(function(t,x){ return t+x.participantes; },0)+'</div></div></div>'+
     '<div class="muted" style="font-size:12.5px;margin-top:8px">Só você vê esta aba. O que fica aqui é exclusivo do administrador geral; nas outras abas, você vê o mesmo que os administradores de grupo.</div>'+
@@ -5381,7 +5427,7 @@ function ligarCompraAdmin(c){
 function desenharPedidos(box, gid, sorteado){
   function desenhar(ps){
     var rot={pedido:'<span class="chip aviso">aguardando confirmação</span>', liberado:'<span class="chip">liberado, ainda não escolheu</span>', escolhido:'<span class="chip ok">escolha feita</span>'};
-    function tipoChip(p){ return p.tipo==='abraco'? ' <span class="chip ouro">🤗 Abraço Garantido</span>' : ' <span class="chip">compra de escolha</span>'; }
+    function tipoChip(p){ return p.tipo==='abraco'? ' <span class="chip ouro">🤗 Abraço Garantido</span>' : ' <span class="chip">🎯 compra de escolha</span>'; }
     var motivo={cancelado:'cancelado pelo participante', recusado:'recusado', removido:'participante removido do grupo'};
     var ativos=ps.filter(function(p){ return !p.encerrada; }), hist=ps.filter(function(p){ return p.encerrada; });
     function situacao(p){
